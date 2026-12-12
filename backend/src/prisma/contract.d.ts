@@ -16,9 +16,9 @@ import type {
 } from '@prisma/orm-sqlite/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'f652b5fa277c9d4f8f178d9b74adfbf47fde7f12ccb65ed218b27586d51a3161'>;
+  StorageHashBase<'5aed60f1773f70af30441c293dbb8e16c710f7941ef8262f773a85560d8053b6'>;
 export type ExecutionHash =
-  ExecutionHashBase<'527443f626e3f94c83c79ee94e541b567e08c264df9ecc34847e981f2b0f92dd'>;
+  ExecutionHashBase<'c612ba1cbf22918a96bd8c5bf9a745b938a296e78d6939d77b9447d2105d6547'>;
 export type ProfileHash =
   ProfileHashBase<'357fbac0a0cecb0c2788ca86b5b7cbba92d4ecb7ea5d11531a4492675188cd2b'>;
 
@@ -213,6 +213,18 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
+  export type Booking = {
+    bookedAt: FieldOutputTypes['__unbound__']['Booking']['bookedAt'];
+    eventId: FieldOutputTypes['__unbound__']['Booking']['eventId'];
+    id: FieldOutputTypes['__unbound__']['Booking']['id'];
+    status: FieldOutputTypes['__unbound__']['Booking']['status'];
+    tickets: FieldOutputTypes['__unbound__']['Booking']['tickets'];
+    totalPrice: FieldOutputTypes['__unbound__']['Booking']['totalPrice'];
+    userId: FieldOutputTypes['__unbound__']['Booking']['userId'];
+    event: Event;
+    user: User;
+    readonly [RelationKeys]?: 'event' | 'user';
+  };
   export type Event = {
     category: FieldOutputTypes['__unbound__']['Event']['category'];
     createdAt: FieldOutputTypes['__unbound__']['Event']['createdAt'];
@@ -224,7 +236,8 @@ export namespace Models {
     ticketPrice: FieldOutputTypes['__unbound__']['Event']['ticketPrice'];
     updatedAt: FieldOutputTypes['__unbound__']['Event']['updatedAt'];
     venue: FieldOutputTypes['__unbound__']['Event']['venue'];
-    readonly [RelationKeys]?: never;
+    bookings: Booking[];
+    readonly [RelationKeys]?: 'bookings';
   };
   export type User = {
     createdAt: FieldOutputTypes['__unbound__']['User']['createdAt'];
@@ -233,11 +246,13 @@ export namespace Models {
     name: FieldOutputTypes['__unbound__']['User']['name'];
     updatedAt: FieldOutputTypes['__unbound__']['User']['updatedAt'];
     username: FieldOutputTypes['__unbound__']['User']['username'];
-    readonly [RelationKeys]?: never;
+    bookings: Booking[];
+    readonly [RelationKeys]?: 'bookings';
   };
 }
 
 export declare const models: {
+  Booking: Models.Booking;
   Event: Models.Event;
   User: Models.User;
 };
@@ -260,6 +275,103 @@ type ContractBase = Omit<
         readonly kind: 'sqlite-namespace';
         readonly entries: {
           readonly table: {
+            readonly Booking: {
+              columns: {
+                readonly bookedAt: {
+                  readonly dataType: 'sqlite/datetime';
+                  readonly codecId: 'sqlite/datetime@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly eventId: {
+                  readonly dataType: 'sqlite/integer';
+                  readonly codecId: 'sqlite/integer@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'sqlite/integer';
+                  readonly codecId: 'sqlite/integer@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'sqlite/text';
+                  readonly codecId: 'sqlite/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'sqlite/text@1', 'confirmed'>;
+                  };
+                  readonly many: false;
+                };
+                readonly tickets: {
+                  readonly dataType: 'sqlite/integer';
+                  readonly codecId: 'sqlite/integer@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly totalPrice: {
+                  readonly dataType: 'sqlite/real';
+                  readonly codecId: 'sqlite/real@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'sqlite/integer';
+                  readonly codecId: 'sqlite/integer@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'Booking_eventId_idx_6a266d47';
+                  readonly prefix: 'Booking_eventId_idx';
+                  readonly columns: readonly ['eventId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Booking_userId_idx_a489d58a';
+                  readonly prefix: 'Booking_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: '__unbound__' & NamespaceId;
+                    readonly tableName: 'Booking';
+                    readonly columns: readonly ['eventId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: '__unbound__' & NamespaceId;
+                    readonly tableName: 'Event';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: '__unbound__' & NamespaceId;
+                    readonly tableName: 'Booking';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: '__unbound__' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly Event: {
               columns: {
                 readonly category: {
@@ -393,6 +505,10 @@ type ContractBase = Omit<
   readonly target: 'sqlite';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly Booking: {
+      readonly namespace: '__unbound__' & NamespaceId;
+      readonly model: 'Booking';
+    };
     readonly Event: { readonly namespace: '__unbound__' & NamespaceId; readonly model: 'Event' };
     readonly User: { readonly namespace: '__unbound__' & NamespaceId; readonly model: 'User' };
   };
@@ -400,6 +516,77 @@ type ContractBase = Omit<
     readonly namespaces: {
       readonly __unbound__: {
         readonly models: {
+          readonly Booking: {
+            readonly fields: {
+              readonly bookedAt: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/datetime@1' };
+              };
+              readonly eventId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/integer@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/integer@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/text@1' };
+              };
+              readonly tickets: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/integer@1' };
+              };
+              readonly totalPrice: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/real@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/integer@1' };
+              };
+            };
+            readonly relations: {
+              readonly event: {
+                readonly to: {
+                  readonly namespace: '__unbound__' & NamespaceId;
+                  readonly model: 'Event';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['eventId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly user: {
+                readonly to: {
+                  readonly namespace: '__unbound__' & NamespaceId;
+                  readonly model: 'User';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'Booking';
+              readonly namespaceId: '__unbound__';
+              readonly fields: {
+                readonly bookedAt: { readonly column: 'bookedAt' };
+                readonly eventId: { readonly column: 'eventId' };
+                readonly id: { readonly column: 'id' };
+                readonly status: { readonly column: 'status' };
+                readonly tickets: { readonly column: 'tickets' };
+                readonly totalPrice: { readonly column: 'totalPrice' };
+                readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
           readonly Event: {
             readonly fields: {
               readonly category: {
@@ -443,7 +630,19 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/text@1' };
               };
             };
-            readonly relations: Record<string, never>;
+            readonly relations: {
+              readonly bookings: {
+                readonly to: {
+                  readonly namespace: '__unbound__' & NamespaceId;
+                  readonly model: 'Booking';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['eventId'];
+                };
+              };
+            };
             readonly storage: {
               readonly table: 'Event';
               readonly namespaceId: '__unbound__';
@@ -488,7 +687,19 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/text@1' };
               };
             };
-            readonly relations: Record<string, never>;
+            readonly relations: {
+              readonly bookings: {
+                readonly to: {
+                  readonly namespace: '__unbound__' & NamespaceId;
+                  readonly model: 'Booking';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
+            };
             readonly storage: {
               readonly table: 'User';
               readonly namespaceId: '__unbound__';
@@ -524,6 +735,14 @@ type ContractBase = Omit<
     readonly executionHash: ExecutionHash;
     readonly mutations: {
       readonly defaults: readonly [
+        {
+          readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'Booking';
+            readonly field: 'bookedAt';
+            readonly namespace: '__unbound__';
+          };
+        },
         {
           readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
           readonly ref: {
