@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, type FormEvent } from "react";
+﻿import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import {
   addEventSeats,
   cancelBooking,
@@ -14,28 +14,12 @@ import {
   type BookingItem,
   type EventItem,
 } from "./api/bookingApi";
+import { isBookingCancellable, isEventBookable } from "./utils/eventStatus";
 import { filterEvents } from "./utils/filterEvents";
 
 export type { BookingItem, EventItem };
 
 const DEFAULT_STARTS_AT = "2027-03-10T18:00:00.000Z";
-
-function isEventUpcoming(startsAt: string): boolean {
-  const startsMs = new Date(startsAt).getTime();
-  return Number.isNaN(startsMs) || startsMs > Date.now();
-}
-
-function isEventBookable(event: EventItem): boolean {
-  return event.seatsAvailable > 0 && isEventUpcoming(event.startsAt);
-}
-
-function isBookingCancellable(booking: BookingItem, events: EventItem[]): boolean {
-  if (booking.status !== "confirmed") {
-    return false;
-  }
-  const event = events.find((item) => item.id === booking.eventId);
-  return !event || isEventUpcoming(event.startsAt);
-}
 
 export default function App() {
   const [events, setEvents] = useState<EventItem[]>([]);
@@ -145,16 +129,24 @@ export default function App() {
     setBookingMessage("Logged out.");
   }
 
+  function updateNumericMap(
+    setter: Dispatch<SetStateAction<Record<number, number>>>,
+    eventId: number,
+    value: string
+  ) {
+    const parsed = Number(value);
+    setter((prev) => ({
+      ...prev,
+      [eventId]: Number.isNaN(parsed) ? 0 : parsed,
+    }));
+  }
+
   function getTicketCount(eventId: number) {
     return ticketCounts[eventId] ?? 1;
   }
 
   function handleTicketChange(eventId: number, value: string) {
-    const parsed = Number(value);
-    setTicketCounts((prev) => ({
-      ...prev,
-      [eventId]: Number.isNaN(parsed) ? 0 : parsed,
-    }));
+    updateNumericMap(setTicketCounts, eventId, value);
   }
 
   function getSeatAddition(eventId: number) {
@@ -162,11 +154,7 @@ export default function App() {
   }
 
   function handleSeatAdditionChange(eventId: number, value: string) {
-    const parsed = Number(value);
-    setSeatAdditions((prev) => ({
-      ...prev,
-      [eventId]: Number.isNaN(parsed) ? 0 : parsed,
-    }));
+    updateNumericMap(setSeatAdditions, eventId, value);
   }
 
   function startEditingEvent(event: EventItem) {
