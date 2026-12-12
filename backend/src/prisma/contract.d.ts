@@ -16,9 +16,9 @@ import type {
 } from '@prisma/orm-sqlite/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'5f01bdf8e242448a114e05c2fe2e5d7d39add19c8c0cfb9257d319f08a0b86c7'>;
+  StorageHashBase<'f652b5fa277c9d4f8f178d9b74adfbf47fde7f12ccb65ed218b27586d51a3161'>;
 export type ExecutionHash =
-  ExecutionHashBase<'e896a1b1e3c931b4091430b26fe7719bfe41520e8f1b3b1fa3e58ae9298d6b19'>;
+  ExecutionHashBase<'527443f626e3f94c83c79ee94e541b567e08c264df9ecc34847e981f2b0f92dd'>;
 export type ProfileHash =
   ProfileHashBase<'357fbac0a0cecb0c2788ca86b5b7cbba92d4ecb7ea5d11531a4492675188cd2b'>;
 
@@ -213,15 +213,18 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
-  export type Post = {
-    authorId: FieldOutputTypes['__unbound__']['Post']['authorId'];
-    content: FieldOutputTypes['__unbound__']['Post']['content'];
-    createdAt: FieldOutputTypes['__unbound__']['Post']['createdAt'];
-    id: FieldOutputTypes['__unbound__']['Post']['id'];
-    title: FieldOutputTypes['__unbound__']['Post']['title'];
-    updatedAt: FieldOutputTypes['__unbound__']['Post']['updatedAt'];
-    author: User;
-    readonly [RelationKeys]?: 'author';
+  export type Event = {
+    category: FieldOutputTypes['__unbound__']['Event']['category'];
+    createdAt: FieldOutputTypes['__unbound__']['Event']['createdAt'];
+    eventCode: FieldOutputTypes['__unbound__']['Event']['eventCode'];
+    id: FieldOutputTypes['__unbound__']['Event']['id'];
+    name: FieldOutputTypes['__unbound__']['Event']['name'];
+    seatsAvailable: FieldOutputTypes['__unbound__']['Event']['seatsAvailable'];
+    startsAt: FieldOutputTypes['__unbound__']['Event']['startsAt'];
+    ticketPrice: FieldOutputTypes['__unbound__']['Event']['ticketPrice'];
+    updatedAt: FieldOutputTypes['__unbound__']['Event']['updatedAt'];
+    venue: FieldOutputTypes['__unbound__']['Event']['venue'];
+    readonly [RelationKeys]?: never;
   };
   export type User = {
     createdAt: FieldOutputTypes['__unbound__']['User']['createdAt'];
@@ -230,13 +233,12 @@ export namespace Models {
     name: FieldOutputTypes['__unbound__']['User']['name'];
     updatedAt: FieldOutputTypes['__unbound__']['User']['updatedAt'];
     username: FieldOutputTypes['__unbound__']['User']['username'];
-    posts: Post[];
-    readonly [RelationKeys]?: 'posts';
+    readonly [RelationKeys]?: never;
   };
 }
 
 export declare const models: {
-  Post: Models.Post;
+  Event: Models.Event;
   User: Models.User;
 };
 
@@ -258,18 +260,12 @@ type ContractBase = Omit<
         readonly kind: 'sqlite-namespace';
         readonly entries: {
           readonly table: {
-            readonly Post: {
+            readonly Event: {
               columns: {
-                readonly authorId: {
-                  readonly dataType: 'sqlite/integer';
-                  readonly codecId: 'sqlite/integer@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly content: {
+                readonly category: {
                   readonly dataType: 'sqlite/text';
                   readonly codecId: 'sqlite/text@1';
-                  readonly nullable: true;
+                  readonly nullable: false;
                   readonly many: false;
                 };
                 readonly createdAt: {
@@ -277,6 +273,12 @@ type ContractBase = Omit<
                   readonly codecId: 'sqlite/datetime@1';
                   readonly nullable: false;
                   readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly eventCode: {
+                  readonly dataType: 'sqlite/text';
+                  readonly codecId: 'sqlite/text@1';
+                  readonly nullable: false;
                   readonly many: false;
                 };
                 readonly id: {
@@ -289,9 +291,27 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
-                readonly title: {
+                readonly name: {
                   readonly dataType: 'sqlite/text';
                   readonly codecId: 'sqlite/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly seatsAvailable: {
+                  readonly dataType: 'sqlite/integer';
+                  readonly codecId: 'sqlite/integer@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly startsAt: {
+                  readonly dataType: 'sqlite/datetime';
+                  readonly codecId: 'sqlite/datetime@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly ticketPrice: {
+                  readonly dataType: 'sqlite/real';
+                  readonly codecId: 'sqlite/real@1';
                   readonly nullable: false;
                   readonly many: false;
                 };
@@ -301,31 +321,17 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly venue: {
+                  readonly dataType: 'sqlite/text';
+                  readonly codecId: 'sqlite/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [];
-              indexes: readonly [
-                {
-                  readonly name: 'Post_authorId_idx_e47547ed';
-                  readonly prefix: 'Post_authorId_idx';
-                  readonly columns: readonly ['authorId'];
-                  readonly unique: false;
-                },
-              ];
-              foreignKeys: readonly [
-                {
-                  readonly source: {
-                    readonly namespaceId: '__unbound__' & NamespaceId;
-                    readonly tableName: 'Post';
-                    readonly columns: readonly ['authorId'];
-                  };
-                  readonly target: {
-                    readonly namespaceId: '__unbound__' & NamespaceId;
-                    readonly tableName: 'User';
-                    readonly columns: readonly ['id'];
-                  };
-                },
-              ];
+              uniques: readonly [{ readonly columns: readonly ['eventCode'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [];
             };
             readonly User: {
               columns: {
@@ -387,64 +393,71 @@ type ContractBase = Omit<
   readonly target: 'sqlite';
   readonly targetFamily: 'sql';
   readonly roots: {
-    readonly Post: { readonly namespace: '__unbound__' & NamespaceId; readonly model: 'Post' };
+    readonly Event: { readonly namespace: '__unbound__' & NamespaceId; readonly model: 'Event' };
     readonly User: { readonly namespace: '__unbound__' & NamespaceId; readonly model: 'User' };
   };
   readonly domain: {
     readonly namespaces: {
       readonly __unbound__: {
         readonly models: {
-          readonly Post: {
+          readonly Event: {
             readonly fields: {
-              readonly authorId: {
+              readonly category: {
                 readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/integer@1' };
-              };
-              readonly content: {
-                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/text@1' };
               };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/datetime@1' };
               };
+              readonly eventCode: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/text@1' };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/integer@1' };
               };
-              readonly title: {
+              readonly name: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/text@1' };
+              };
+              readonly seatsAvailable: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/integer@1' };
+              };
+              readonly startsAt: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/datetime@1' };
+              };
+              readonly ticketPrice: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/real@1' };
               };
               readonly updatedAt: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/datetime@1' };
               };
-            };
-            readonly relations: {
-              readonly author: {
-                readonly to: {
-                  readonly namespace: '__unbound__' & NamespaceId;
-                  readonly model: 'User';
-                };
-                readonly cardinality: 'N:1';
+              readonly venue: {
                 readonly nullable: false;
-                readonly on: {
-                  readonly localFields: readonly ['authorId'];
-                  readonly targetFields: readonly ['id'];
-                };
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/text@1' };
               };
             };
+            readonly relations: Record<string, never>;
             readonly storage: {
-              readonly table: 'Post';
+              readonly table: 'Event';
               readonly namespaceId: '__unbound__';
               readonly fields: {
-                readonly authorId: { readonly column: 'authorId' };
-                readonly content: { readonly column: 'content' };
+                readonly category: { readonly column: 'category' };
                 readonly createdAt: { readonly column: 'createdAt' };
+                readonly eventCode: { readonly column: 'eventCode' };
                 readonly id: { readonly column: 'id' };
-                readonly title: { readonly column: 'title' };
+                readonly name: { readonly column: 'name' };
+                readonly seatsAvailable: { readonly column: 'seatsAvailable' };
+                readonly startsAt: { readonly column: 'startsAt' };
+                readonly ticketPrice: { readonly column: 'ticketPrice' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly venue: { readonly column: 'venue' };
               };
             };
           };
@@ -475,19 +488,7 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'sqlite/text@1' };
               };
             };
-            readonly relations: {
-              readonly posts: {
-                readonly to: {
-                  readonly namespace: '__unbound__' & NamespaceId;
-                  readonly model: 'Post';
-                };
-                readonly cardinality: '1:N';
-                readonly on: {
-                  readonly localFields: readonly ['id'];
-                  readonly targetFields: readonly ['authorId'];
-                };
-              };
-            };
+            readonly relations: Record<string, never>;
             readonly storage: {
               readonly table: 'User';
               readonly namespaceId: '__unbound__';
@@ -526,7 +527,7 @@ type ContractBase = Omit<
         {
           readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
           readonly ref: {
-            readonly entry: 'Post';
+            readonly entry: 'Event';
             readonly field: 'createdAt';
             readonly namespace: '__unbound__';
           };
@@ -535,7 +536,7 @@ type ContractBase = Omit<
           readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
           readonly onUpdate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
           readonly ref: {
-            readonly entry: 'Post';
+            readonly entry: 'Event';
             readonly field: 'updatedAt';
             readonly namespace: '__unbound__';
           };

@@ -5,17 +5,19 @@ model User {
   email     String             @unique
   username  String?
   name      String?
-  posts     Post[]
   createdAt DateTime           @default(now()) @onCreate(now())
   updatedAt temporal.UpdatedAt
 }
 
-model Post {
-  id        Int                @id @default(autoincrement())
-  title     String
-  content   String?
-  author    User               @relation(fields: [authorId], references: [id])
-  authorId  Int
-  createdAt DateTime           @default(now()) @onCreate(now())
-  updatedAt temporal.UpdatedAt
+model Event {
+  id             Int                @id @default(autoincrement())
+  eventCode      String             @unique
+  name           String
+  venue          String
+  category       String
+  startsAt       DateTime
+  ticketPrice    Float
+  seatsAvailable Int
+  createdAt      DateTime           @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
 }

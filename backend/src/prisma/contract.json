@@ -4,8 +4,8 @@
   "target": "sqlite",
   "profileHash": "357fbac0a0cecb0c2788ca86b5b7cbba92d4ecb7ea5d11531a4492675188cd2b",
   "roots": {
-    "Post": {
-      "model": "Post",
+    "Event": {
+      "model": "Event",
       "namespace": "__unbound__"
     },
     "User": {
@@ -17,17 +17,10 @@
     "namespaces": {
       "__unbound__": {
         "models": {
-          "Post": {
+          "Event": {
             "fields": {
-              "authorId": {
+              "category": {
                 "nullable": false,
-                "type": {
-                  "codecId": "sqlite/integer@1",
-                  "kind": "scalar"
-                }
-              },
-              "content": {
-                "nullable": true,
                 "type": {
                   "codecId": "sqlite/text@1",
                   "kind": "scalar"
@@ -40,6 +33,13 @@
                   "kind": "scalar"
                 }
               },
+              "eventCode": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sqlite/text@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -47,10 +47,31 @@
                   "kind": "scalar"
                 }
               },
-              "title": {
+              "name": {
                 "nullable": false,
                 "type": {
                   "codecId": "sqlite/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "seatsAvailable": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sqlite/integer@1",
+                  "kind": "scalar"
+                }
+              },
+              "startsAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sqlite/datetime@1",
+                  "kind": "scalar"
+                }
+              },
+              "ticketPrice": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sqlite/real@1",
                   "kind": "scalar"
                 }
               },
@@ -60,49 +81,51 @@
                   "codecId": "sqlite/datetime@1",
                   "kind": "scalar"
                 }
-              }
-            },
-            "relations": {
-              "author": {
-                "cardinality": "N:1",
+              },
+              "venue": {
                 "nullable": false,
-                "on": {
-                  "localFields": [
-                    "authorId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
-                },
-                "to": {
-                  "model": "User",
-                  "namespace": "__unbound__"
+                "type": {
+                  "codecId": "sqlite/text@1",
+                  "kind": "scalar"
                 }
               }
             },
+            "relations": {},
             "storage": {
               "fields": {
-                "authorId": {
-                  "column": "authorId"
-                },
-                "content": {
-                  "column": "content"
+                "category": {
+                  "column": "category"
                 },
                 "createdAt": {
                   "column": "createdAt"
                 },
+                "eventCode": {
+                  "column": "eventCode"
+                },
                 "id": {
                   "column": "id"
                 },
-                "title": {
-                  "column": "title"
+                "name": {
+                  "column": "name"
+                },
+                "seatsAvailable": {
+                  "column": "seatsAvailable"
+                },
+                "startsAt": {
+                  "column": "startsAt"
+                },
+                "ticketPrice": {
+                  "column": "ticketPrice"
                 },
                 "updatedAt": {
                   "column": "updatedAt"
+                },
+                "venue": {
+                  "column": "venue"
                 }
               },
               "namespaceId": "__unbound__",
-              "table": "Post"
+              "table": "Event"
             }
           },
           "User": {
@@ -150,23 +173,7 @@
                 }
               }
             },
-            "relations": {
-              "posts": {
-                "cardinality": "1:N",
-                "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "authorId"
-                  ]
-                },
-                "to": {
-                  "model": "Post",
-                  "namespace": "__unbound__"
-                }
-              }
-            },
+            "relations": {},
             "storage": {
               "fields": {
                 "createdAt": {
@@ -201,17 +208,12 @@
       "__unbound__": {
         "entries": {
           "table": {
-            "Post": {
+            "Event": {
               "columns": {
-                "authorId": {
-                  "codecId": "sqlite/integer@1",
-                  "dataType": "sqlite/integer",
-                  "nullable": false
-                },
-                "content": {
+                "category": {
                   "codecId": "sqlite/text@1",
                   "dataType": "sqlite/text",
-                  "nullable": true
+                  "nullable": false
                 },
                 "createdAt": {
                   "codecId": "sqlite/datetime@1",
@@ -220,6 +222,11 @@
                     "expression": "now()",
                     "kind": "function"
                   },
+                  "nullable": false
+                },
+                "eventCode": {
+                  "codecId": "sqlite/text@1",
+                  "dataType": "sqlite/text",
                   "nullable": false
                 },
                 "id": {
@@ -231,54 +238,51 @@
                   },
                   "nullable": false
                 },
-                "title": {
+                "name": {
                   "codecId": "sqlite/text@1",
                   "dataType": "sqlite/text",
+                  "nullable": false
+                },
+                "seatsAvailable": {
+                  "codecId": "sqlite/integer@1",
+                  "dataType": "sqlite/integer",
+                  "nullable": false
+                },
+                "startsAt": {
+                  "codecId": "sqlite/datetime@1",
+                  "dataType": "sqlite/datetime",
+                  "nullable": false
+                },
+                "ticketPrice": {
+                  "codecId": "sqlite/real@1",
+                  "dataType": "sqlite/real",
                   "nullable": false
                 },
                 "updatedAt": {
                   "codecId": "sqlite/datetime@1",
                   "dataType": "sqlite/datetime",
                   "nullable": false
+                },
+                "venue": {
+                  "codecId": "sqlite/text@1",
+                  "dataType": "sqlite/text",
+                  "nullable": false
                 }
               },
-              "foreignKeys": [
-                {
-                  "index": {
-                    "name": "Post_authorId_idx_e47547ed"
-                  },
-                  "source": {
-                    "columns": [
-                      "authorId"
-                    ],
-                    "namespaceId": "__unbound__",
-                    "tableName": "Post"
-                  },
-                  "target": {
-                    "columns": [
-                      "id"
-                    ],
-                    "namespaceId": "__unbound__",
-                    "tableName": "User"
-                  }
-                }
-              ],
-              "indexes": [
-                {
-                  "columns": [
-                    "authorId"
-                  ],
-                  "name": "Post_authorId_idx_e47547ed",
-                  "prefix": "Post_authorId_idx",
-                  "unique": false
-                }
-              ],
+              "foreignKeys": [],
+              "indexes": [],
               "primaryKey": {
                 "columns": [
                   "id"
                 ]
               },
-              "uniques": []
+              "uniques": [
+                {
+                  "columns": [
+                    "eventCode"
+                  ]
+                }
+              ]
             },
             "User": {
               "columns": {
@@ -341,10 +345,10 @@
         "id": "__unbound__"
       }
     },
-    "storageHash": "5f01bdf8e242448a114e05c2fe2e5d7d39add19c8c0cfb9257d319f08a0b86c7"
+    "storageHash": "f652b5fa277c9d4f8f178d9b74adfbf47fde7f12ccb65ed218b27586d51a3161"
   },
   "execution": {
-    "executionHash": "e896a1b1e3c931b4091430b26fe7719bfe41520e8f1b3b1fa3e58ae9298d6b19",
+    "executionHash": "527443f626e3f94c83c79ee94e541b567e08c264df9ecc34847e981f2b0f92dd",
     "mutations": {
       "defaults": [
         {
@@ -353,7 +357,7 @@
             "kind": "generator"
           },
           "ref": {
-            "entry": "Post",
+            "entry": "Event",
             "field": "createdAt",
             "namespace": "__unbound__"
           }
@@ -368,7 +372,7 @@
             "kind": "generator"
           },
           "ref": {
-            "entry": "Post",
+            "entry": "Event",
             "field": "updatedAt",
             "namespace": "__unbound__"
           }
