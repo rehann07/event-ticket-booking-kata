@@ -28,12 +28,20 @@ export class BookingService {
       throw new Error("Requested tickets exceed seats available");
     }
 
-    return db.orm.Booking.create({
+    const booking = await db.orm.Booking.create({
       userId: input.userId,
       eventId: input.eventId,
       tickets: input.tickets,
       totalPrice: event.ticketPrice * input.tickets,
       status: "confirmed",
     });
+
+    await db.orm.Event
+      .where({ id: event.id })
+      .update({
+        seatsAvailable: event.seatsAvailable - input.tickets,
+      });
+
+    return booking;
   }
 }
