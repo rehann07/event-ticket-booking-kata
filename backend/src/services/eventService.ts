@@ -10,6 +10,8 @@ export interface CreateEventInput {
   seatsAvailable: number;
 }
 
+export type UpdateEventInput = Partial<CreateEventInput>;
+
 export class EventService {
   async createEvent(input: CreateEventInput) {
     const existing = await db.orm.Event
@@ -29,5 +31,21 @@ export class EventService {
       ticketPrice: input.ticketPrice,
       seatsAvailable: input.seatsAvailable,
     });
+  }
+
+  async updateEvent(id: number, input: UpdateEventInput) {
+    if (input.eventCode !== undefined) {
+      const existing = await db.orm.Event
+        .where({ eventCode: input.eventCode })
+        .first();
+
+      if (existing && existing.id !== id) {
+        throw new Error("Event code already exists");
+      }
+    }
+
+    return db.orm.Event
+      .where({ id })
+      .update(input);
   }
 }
