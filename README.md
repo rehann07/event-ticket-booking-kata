@@ -92,14 +92,14 @@ npm run build
 
 ## Screenshots
 
-### 1. Authentication & Event Dashboard
-![Event Dashboard and Search](docs/screenshots/dashboard.png)
+### 1. Before Login (Authentication & Upcoming Events)
+![Before Login](screenshots/BeforeLogin.png)
 
-### 2. Ticket Booking & My Bookings
-![Ticket Booking and My Bookings](docs/screenshots/bookings.png)
+### 2. After Login (Authenticated Dashboard & Filters)
+![After Login](screenshots/AfterLogin.png)
 
-### 3. Admin Event Management
-![Admin Event Controls](docs/screenshots/admin-controls.png)
+### 3. My Bookings
+![My Bookings](screenshots/MyBookings.png)
 
 ---
 
