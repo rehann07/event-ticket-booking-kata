@@ -1,4 +1,4 @@
-﻿import { db } from "../prisma/db.js";
+import { db } from "../prisma/db.js";
 
 export interface CreateEventInput {
   eventCode: string;
@@ -34,7 +34,50 @@ export class EventService {
     }
   }
 
+  private validateEventFields(input: Partial<CreateEventInput>, requireAll: boolean) {
+    const stringFields: Array<[keyof CreateEventInput, string]> = [
+      ["eventCode", "Event code"],
+      ["name", "Event name"],
+      ["venue", "Venue"],
+      ["category", "Category"],
+    ];
+
+    for (const [key, label] of stringFields) {
+      const value = input[key];
+      if (requireAll || value !== undefined) {
+        if (typeof value !== "string" || value.trim().length === 0) {
+          throw new Error(`${label} is required`);
+        }
+      }
+    }
+
+    if (requireAll || input.startsAt !== undefined) {
+      if (!(input.startsAt instanceof Date) || Number.isNaN(input.startsAt.getTime())) {
+        throw new Error("Valid event start date and time is required");
+      }
+    }
+
+    if (requireAll || input.ticketPrice !== undefined) {
+      if (typeof input.ticketPrice !== "number" || !Number.isFinite(input.ticketPrice) || input.ticketPrice < 0) {
+        throw new Error("Ticket price must be a non-negative number");
+      }
+    }
+
+    if (requireAll || input.seatsAvailable !== undefined) {
+      if (!Number.isInteger(input.seatsAvailable) || (input.seatsAvailable ?? -1) < 0) {
+        throw new Error("Seats available must be a non-negative whole number");
+      }
+    }
+  }
+
+  async listUpcomingEvents() {
+    const all = await db.orm.Event.all();
+    const now = Date.now();
+    return all.filter((ev) => new Date(ev.startsAt as unknown as string).getTime() > now);
+  }
+
   async createEvent(input: CreateEventInput) {
+    this.validateEventFields(input, true);
     await this.ensureUniqueEventCode(input.eventCode);
 
     return db.orm.Event.create({
@@ -49,6 +92,16 @@ export class EventService {
   }
 
   async updateEvent(id: number, input: UpdateEventInput) {
+    const existing = await db.orm.Event
+      .where({ id })
+      .first();
+
+    if (!existing) {
+      throw new Error("Event not found");
+    }
+
+    this.validateEventFields(input, false);
+
     if (input.eventCode !== undefined) {
       await this.ensureUniqueEventCode(input.eventCode, id);
     }
