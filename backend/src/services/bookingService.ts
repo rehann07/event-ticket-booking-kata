@@ -58,8 +58,32 @@ export class BookingService {
       throw new Error("Only the user who made the booking can cancel it");
     }
 
-    return db.orm.Booking
+    if (booking.status === "cancelled") {
+      throw new Error("Booking is already cancelled and cannot be cancelled twice");
+    }
+
+    const event = await db.orm.Event
+      .where({ id: booking.eventId })
+      .first();
+
+    if (!event) {
+      throw new Error("Event not found");
+    }
+
+    if (new Date(event.startsAt).getTime() <= Date.now()) {
+      throw new Error("Bookings can only be cancelled before the event starts");
+    }
+
+    const updatedBooking = await db.orm.Booking
       .where({ id: booking.id })
       .update({ status: "cancelled" });
+
+    await db.orm.Event
+      .where({ id: event.id })
+      .update({
+        seatsAvailable: event.seatsAvailable + booking.tickets,
+      });
+
+    return updatedBooking;
   }
 }
