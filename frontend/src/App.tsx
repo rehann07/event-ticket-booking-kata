@@ -229,7 +229,7 @@ export default function App() {
         )
       );
       setBookings((prev) => [...prev, booking]);
-      setBookingMessage(`Booking #${booking.id} confirmed for ${event.name} (₹${booking.totalPrice}).`);
+      setBookingMessage(`Booking #${booking.id} confirmed for ${event.name} (â‚¹${booking.totalPrice}).`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to book tickets");
     }
@@ -491,7 +491,7 @@ export default function App() {
                       <h2 className="text-lg font-semibold">{event.name}</h2>
                       <p className="text-sm text-slate-300">{event.venue}</p>
                       <div className="flex items-center justify-between pt-2 text-sm">
-                        <span>₹{event.ticketPrice}</span>
+                        <span>â‚¹{event.ticketPrice}</span>
                         <span>{event.seatsAvailable} seats left</span>
                       </div>
                       <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-800">
@@ -568,7 +568,7 @@ export default function App() {
                   <div>
                     <span className="font-medium">Booking #{booking.id}</span>{" "}
                     <span className="text-slate-400">
-                      ({booking.tickets} tickets · ₹{booking.totalPrice})
+                      ({booking.tickets} tickets Â· â‚¹{booking.totalPrice})
                     </span>
                   </div>
                   <div className="flex items-center gap-3">
