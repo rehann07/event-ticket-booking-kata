@@ -145,4 +145,87 @@ describe("Protected Admin Events & Search API", () => {
     expect(res.body[0].category).toBe("concert");
     expect(res.body[0].venue).toBe("Mumbai Dome");
   });
+
+  it("returns 404 when ADMIN updates a non-existent event via PUT /api/events/:id", async () => {
+    const adminToken = await registerAndLogin("ADMIN");
+
+    const res = await request(app)
+      .put("/api/events/999999")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ name: "Missing Event" });
+
+    expect(res.status).toBe(404);
+    expect(res.body.error).toMatch(/not found/i);
+  });
+
+  it("rejects invalid event payloads on POST /api/events with 400", async () => {
+    const adminToken = await registerAndLogin("ADMIN");
+
+    const negativePrice = await request(app)
+      .post("/api/events")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        eventCode: `EVT-INV-${randomUUID()}`,
+        name: "Invalid Price Event",
+        venue: "Main Hall",
+        category: "conference",
+        startsAt: futureIso(24),
+        ticketPrice: -50,
+        seatsAvailable: 10,
+      });
+
+    expect(negativePrice.status).toBe(400);
+
+    const invalidDate = await request(app)
+      .post("/api/events")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        eventCode: `EVT-DATE-${randomUUID()}`,
+        name: "Invalid Date Event",
+        venue: "Main Hall",
+        category: "conference",
+        startsAt: "not-a-date",
+        ticketPrice: 100,
+        seatsAvailable: 10,
+      });
+
+    expect(invalidDate.status).toBe(400);
+  });
+
+  it("returns only upcoming events from GET /api/events", async () => {
+    const adminToken = await registerAndLogin("ADMIN");
+    const pastCode = `EVT-PAST-${randomUUID()}`;
+    const futureCode = `EVT-FUT-${randomUUID()}`;
+
+    await request(app)
+      .post("/api/events")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        eventCode: pastCode,
+        name: "Past Event",
+        venue: "Old Hall",
+        category: "conference",
+        startsAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+        ticketPrice: 100,
+        seatsAvailable: 20,
+      });
+
+    await request(app)
+      .post("/api/events")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        eventCode: futureCode,
+        name: "Upcoming Event",
+        venue: "New Hall",
+        category: "conference",
+        startsAt: futureIso(36),
+        ticketPrice: 200,
+        seatsAvailable: 20,
+      });
+
+    const listRes = await request(app).get("/api/events");
+    expect(listRes.status).toBe(200);
+    expect(listRes.body.some((e: { eventCode: string }) => e.eventCode === futureCode)).toBe(true);
+    expect(listRes.body.some((e: { eventCode: string }) => e.eventCode === pastCode)).toBe(false);
+  });
 });
