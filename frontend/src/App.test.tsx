@@ -525,14 +525,14 @@ describe("Event Ticket Booking Frontend", () => {
     await user.type(screen.getByLabelText(/login password/i), "Password123!");
     await user.click(screen.getByRole("button", { name: /^log in$/i }));
 
-    expect(await screen.findByText(/user@test\.com \(USER\)/i)).toBeInTheDocument();
+    expect(await screen.findByText(/^user@test\.com \(USER\)$/i)).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: /authentication/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: /create event/i })).not.toBeInTheDocument();
     expect(localStorage.getItem("authToken")).toBe("jwt-user-token");
 
     unmount();
     render(<App />);
-    expect(await screen.findByText(/user@test\.com \(USER\)/i)).toBeInTheDocument();
+    expect(await screen.findByText(/^user@test\.com \(USER\)$/i)).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: /authentication/i })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: /^my bookings$/i }));
