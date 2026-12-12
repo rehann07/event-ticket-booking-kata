@@ -14,16 +14,22 @@ const sampleEvent = {
   seatsAvailable: 45,
 };
 
+function mockJsonResponse(data: unknown) {
+  return {
+    ok: true,
+    json: async () => data,
+  } as Response;
+}
+
 describe("Event Ticket Booking Frontend", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
 
   it("fetches and displays available events from GET /api/events", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
-      ok: true,
-      json: async () => [sampleEvent],
-    } as Response);
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(mockJsonResponse([sampleEvent]))
+      .mockResolvedValueOnce(mockJsonResponse([]));
 
     render(<App />);
 
@@ -36,21 +42,18 @@ describe("Event Ticket Booking Frontend", () => {
     const user = userEvent.setup();
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => [sampleEvent],
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
+      .mockResolvedValueOnce(mockJsonResponse([sampleEvent]))
+      .mockResolvedValueOnce(mockJsonResponse([]))
+      .mockResolvedValueOnce(
+        mockJsonResponse({
           id: 10,
           userId: 1,
           eventId: 1,
           tickets: 2,
           totalPrice: 1000,
           status: "confirmed",
-        }),
-      } as Response);
+        })
+      );
 
     render(<App />);
 
@@ -75,13 +78,9 @@ describe("Event Ticket Booking Frontend", () => {
     const user = userEvent.setup();
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => [sampleEvent],
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => [
+      .mockResolvedValueOnce(mockJsonResponse([sampleEvent]))
+      .mockResolvedValueOnce(
+        mockJsonResponse([
           {
             id: 22,
             userId: 1,
@@ -90,19 +89,18 @@ describe("Event Ticket Booking Frontend", () => {
             totalPrice: 1500,
             status: "confirmed",
           },
-        ],
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
+        ])
+      )
+      .mockResolvedValueOnce(
+        mockJsonResponse({
           id: 22,
           userId: 1,
           eventId: 1,
           tickets: 3,
           totalPrice: 1500,
           status: "cancelled",
-        }),
-      } as Response);
+        })
+      );
 
     render(<App />);
 
@@ -115,6 +113,6 @@ describe("Event Ticket Booking Frontend", () => {
         method: "POST",
       })
     );
-    expect(await screen.findByText(/cancelled/i)).toBeInTheDocument();
+    expect(await screen.findByText(/^cancelled$/i)).toBeInTheDocument();
   });
 });

@@ -11,7 +11,7 @@ export interface EventItem {
   seatsAvailable: number;
 }
 
-interface BookingResponse {
+export interface BookingItem {
   id: number;
   userId: number;
   eventId: number;
@@ -24,6 +24,7 @@ const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
 
 export default function App() {
   const [events, setEvents] = useState<EventItem[]>([]);
+  const [bookings, setBookings] = useState<BookingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [bookingMessage, setBookingMessage] = useState<string | null>(null);
@@ -33,19 +34,32 @@ export default function App() {
   useEffect(() => {
     let active = true;
 
-    async function loadEvents() {
+    async function loadDashboard() {
       try {
-        const res = await fetch(`${API_BASE}/api/events`);
-        if (!res.ok) {
+        const [eventsRes, bookingsRes] = await Promise.all([
+          fetch(`${API_BASE}/api/events`),
+          fetch(`${API_BASE}/api/bookings?userId=${userId}`),
+        ]);
+
+        if (!eventsRes.ok) {
           throw new Error("Failed to load events");
         }
-        const data: EventItem[] = await res.json();
+        if (!bookingsRes.ok) {
+          throw new Error("Failed to load bookings");
+        }
+
+        const [eventsData, bookingsData]: [EventItem[], BookingItem[]] = await Promise.all([
+          eventsRes.json(),
+          bookingsRes.json(),
+        ]);
+
         if (active) {
-          setEvents(data);
+          setEvents(eventsData);
+          setBookings(bookingsData);
         }
       } catch (err) {
         if (active) {
-          setError(err instanceof Error ? err.message : "Failed to load events");
+          setError(err instanceof Error ? err.message : "Failed to load data");
         }
       } finally {
         if (active) {
@@ -54,12 +68,12 @@ export default function App() {
       }
     }
 
-    loadEvents();
+    loadDashboard();
 
     return () => {
       active = false;
     };
-  }, []);
+  }, [userId]);
 
   function getTicketCount(eventId: number) {
     return ticketCounts[eventId] ?? 1;
@@ -94,7 +108,7 @@ export default function App() {
         throw new Error(data.error ?? "Failed to book tickets");
       }
 
-      const booking: BookingResponse = data;
+      const booking: BookingItem = data;
       setEvents((prev) =>
         prev.map((item) =>
           item.id === event.id
@@ -102,16 +116,50 @@ export default function App() {
             : item
         )
       );
+      setBookings((prev) => [...prev, booking]);
       setBookingMessage(`Booking #${booking.id} confirmed for ${event.name} (₹${booking.totalPrice}).`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to book tickets");
     }
   }
 
+  async function handleCancelBooking(booking: BookingItem) {
+    setBookingMessage(null);
+    setError(null);
+
+    try {
+      const res = await fetch(`${API_BASE}/api/bookings/${booking.id}/cancel`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error ?? "Failed to cancel booking");
+      }
+
+      const updated: BookingItem = data;
+      setBookings((prev) =>
+        prev.map((item) => (item.id === updated.id ? updated : item))
+      );
+      setEvents((prev) =>
+        prev.map((item) =>
+          item.id === updated.eventId
+            ? { ...item, seatsAvailable: item.seatsAvailable + updated.tickets }
+            : item
+        )
+      );
+      setBookingMessage(`Booking #${updated.id} cancelled.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to cancel booking");
+    }
+  }
+
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 p-6">
-      <div className="max-w-5xl mx-auto">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <div className="max-w-5xl mx-auto space-y-8">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <h1 className="text-2xl font-bold tracking-tight">Event Ticket Booking</h1>
           <label className="text-sm text-slate-300 flex items-center gap-2">
             <span>User ID</span>
@@ -126,11 +174,11 @@ export default function App() {
         </div>
 
         {loading && <p className="text-slate-400">Loading events...</p>}
-        {error && <p className="text-rose-400 mb-4">{error}</p>}
-        {bookingMessage && <p className="text-emerald-400 mb-4">{bookingMessage}</p>}
+        {error && <p className="text-rose-400">{error}</p>}
+        {bookingMessage && <p className="text-emerald-400">{bookingMessage}</p>}
 
         {!loading && !error && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <section aria-label="Events" className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {events.map((event) => {
               const inputId = `tickets-${event.id}`;
               return (
@@ -171,8 +219,43 @@ export default function App() {
                 </article>
               );
             })}
-          </div>
+          </section>
         )}
+
+        <section aria-label="My Bookings" className="space-y-3">
+          <h2 className="text-xl font-semibold">My Bookings</h2>
+          {bookings.length === 0 ? (
+            <p className="text-sm text-slate-400">No bookings yet.</p>
+          ) : (
+            <div className="space-y-2">
+              {bookings.map((booking) => (
+                <div
+                  key={booking.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-800 bg-slate-900 px-4 py-3 text-sm"
+                >
+                  <div>
+                    <span className="font-medium">Booking #{booking.id}</span>{" "}
+                    <span className="text-slate-400">
+                      ({booking.tickets} tickets · ₹{booking.totalPrice})
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="capitalize">{booking.status}</span>
+                    {booking.status === "confirmed" && (
+                      <button
+                        type="button"
+                        onClick={() => handleCancelBooking(booking)}
+                        className="rounded-lg border border-rose-500/50 bg-rose-950/40 hover:bg-rose-900/50 px-3 py-1 text-xs font-medium text-rose-200 cursor-pointer"
+                      >
+                        Cancel Booking
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </main>
   );
