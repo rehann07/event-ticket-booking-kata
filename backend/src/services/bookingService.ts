@@ -44,4 +44,22 @@ export class BookingService {
 
     return booking;
   }
+
+  async cancelBooking(bookingId: number, userId: number) {
+    const booking = await db.orm.Booking
+      .where({ id: bookingId })
+      .first();
+
+    if (!booking) {
+      throw new Error("Booking not found");
+    }
+
+    if (booking.userId !== userId) {
+      throw new Error("Only the user who made the booking can cancel it");
+    }
+
+    return db.orm.Booking
+      .where({ id: booking.id })
+      .update({ status: "cancelled" });
+  }
 }
