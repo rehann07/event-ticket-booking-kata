@@ -150,10 +150,56 @@ describe("Event Ticket Booking Frontend", () => {
     const searchInput = screen.getByRole("searchbox", { name: /search events/i });
     await user.type(searchInput, "concert");
     expect(screen.queryByText("Solapur Tech Summit")).not.toBeInTheDocument();
-    expect(screen.getByText(/no matching events/i)).toBeInTheDocument();
+    expect(screen.getByText(/no matching events found/i)).toBeInTheDocument();
 
     await user.clear(searchInput);
     await user.type(searchInput, "conference");
     expect(screen.getByText("Solapur Tech Summit")).toBeInTheDocument();
+  });
+
+  it("creates a new event via POST /api/events and displays it in the list", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(mockJsonResponse([sampleEvent]))
+      .mockResolvedValueOnce(mockJsonResponse([]))
+      .mockResolvedValueOnce(
+        mockJsonResponse(
+          {
+            id: 2,
+            eventCode: "EVT-PUN-202",
+            name: "Pune Dev Meetup",
+            venue: "Tech Park",
+            category: "meetup",
+            startsAt: "2027-03-10T18:00:00.000Z",
+            ticketPrice: 250,
+            seatsAvailable: 60,
+          },
+          true
+        )
+      );
+
+    render(<App />);
+
+    await screen.findByText("Solapur Tech Summit");
+
+    await user.type(screen.getByLabelText(/event code/i), "EVT-PUN-202");
+    await user.type(screen.getByLabelText(/event name/i), "Pune Dev Meetup");
+    await user.type(screen.getByLabelText(/venue/i), "Tech Park");
+    await user.type(screen.getByLabelText(/category/i), "meetup");
+    await user.clear(screen.getByLabelText(/ticket price/i));
+    await user.type(screen.getByLabelText(/ticket price/i), "250");
+    await user.clear(screen.getByLabelText(/total seats/i));
+    await user.type(screen.getByLabelText(/total seats/i), "60");
+    await user.click(screen.getByRole("button", { name: /create event/i }));
+
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      expect.stringContaining("/api/events"),
+      expect.objectContaining({
+        method: "POST",
+      })
+    );
+    expect(await screen.findByText("Pune Dev Meetup")).toBeInTheDocument();
+    expect(screen.getByText(/EVT-PUN-202/)).toBeInTheDocument();
   });
 });
