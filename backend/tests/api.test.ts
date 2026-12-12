@@ -9,6 +9,16 @@ function futureIso(hoursFromNow = 24) {
 }
 
 describe("Event & Booking REST API", () => {
+  it("exposes GET /api/health and sets CORS headers", async () => {
+    const res = await request(app)
+      .get("/api/health")
+      .set("Origin", "http://localhost:5173");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ status: "ok" });
+    expect(res.headers["access-control-allow-origin"]).toBeDefined();
+  });
+
   it("creates an event via POST /api/events and rejects duplicate eventCode with 409", async () => {
     const eventCode = `API-EVT-${randomUUID()}`;
     const payload = {
