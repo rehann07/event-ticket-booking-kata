@@ -75,4 +75,52 @@ describe("Event & Booking REST API", () => {
     expect(cancelRes.status).toBe(200);
     expect(cancelRes.body.status).toBe("cancelled");
   });
+
+  it("lists events via GET /api/events and filters bookings via GET /api/bookings?userId=...", async () => {
+    const userA = await db.orm.User.create({
+      email: `user-a-${randomUUID()}@example.com`,
+      name: "User A",
+    });
+    const userB = await db.orm.User.create({
+      email: `user-b-${randomUUID()}@example.com`,
+      name: "User B",
+    });
+
+    const code = `API-LIST-${randomUUID()}`;
+    const eventRes = await request(app)
+      .post("/api/events")
+      .send({
+        eventCode: code,
+        name: "Design Talk",
+        venue: "Auditorium",
+        category: "conference",
+        startsAt: futureIso(96),
+        ticketPrice: 250,
+        seatsAvailable: 50,
+      });
+
+    expect(eventRes.status).toBe(201);
+
+    const listEventsRes = await request(app).get("/api/events");
+    expect(listEventsRes.status).toBe(200);
+    expect(Array.isArray(listEventsRes.body)).toBe(true);
+    expect(listEventsRes.body.some((e: { eventCode: string }) => e.eventCode === code)).toBe(true);
+
+    await request(app).post("/api/bookings").send({
+      userId: userA.id,
+      eventId: eventRes.body.id,
+      tickets: 2,
+    });
+    await request(app).post("/api/bookings").send({
+      userId: userB.id,
+      eventId: eventRes.body.id,
+      tickets: 1,
+    });
+
+    const userABookingsRes = await request(app).get(`/api/bookings?userId=${userA.id}`);
+    expect(userABookingsRes.status).toBe(200);
+    expect(Array.isArray(userABookingsRes.body)).toBe(true);
+    expect(userABookingsRes.body.length).toBe(1);
+    expect(userABookingsRes.body[0].userId).toBe(userA.id);
+  });
 });
