@@ -109,7 +109,7 @@ npm run build
 - **Gemini** (in **Antigravity** IDE agentic workflow)
 
 ### How They Were Used
-- **Strict Red-Green-Refactor TDD Execution:** Used AI to draft failing unit, integration (Supertest), and UI (React Testing Library) tests first for each vertical slice, verify the RED failure output, implement the minimal code to reach GREEN, and refactor shared helpers (such as `EventService.validateEventFields`, `BookingService` helpers, `bookingApi.ts`, `filterEvents.ts`, and `eventStatus.ts`).
+- **Strict Red-Green-Refactor TDD Execution:** Used AI to draft failing unit, integration (Supertest), and UI (React Testing Library) tests first for each vertical slice, verify the RED failure output, implement the minimal code to reach GREEN, and refactor shared helpers (such as `EventService.validateEventFields`, `BookingService` helpers, `bookingApi.ts`, `filterEvents.ts`, `eventStatus.ts`, `authStorage.ts`, and `EventFiltersBar.tsx`).
 - **Debugging & Type Safety:** Used AI to diagnose Prisma 8 SQLite ORM contract queries, TypeScript strict-mode flags (`exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`), Vitest/jsdom testing setup, and `oxlint` Fast Refresh rules.
 - **Specification Auditing:** Used AI to audit every backend endpoint, RBAC rule, business constraint, and frontend interaction against the TDD Kata requirements and catch integration mismatches (such as aligning payload fields and guarding non-cancellable started bookings).
 
@@ -134,6 +134,6 @@ All automated checks were run after the final implementation and refactoring com
   - `tests/eventsRbacSearch.test.ts` — 6 passed
 
 ### Frontend (`D:\Incubyte Assesment\frontend`)
-- **`npx vitest run`**: **Passed** — **1 test file (`src/App.test.tsx`), 11 tests passed**
-- **`npm run lint` (`oxlint`)**: **Passed** — **0 warnings, 0 errors** (8 files checked)
+- **`npx vitest run`**: **Passed** — **1 test file (`src/App.test.tsx`), 14 tests passed**
+- **`npm run lint` (`oxlint`)**: **Passed** — **0 warnings, 0 errors** (10 files checked)
 - **`npm run build` (`tsc -b && vite build`)**: **Passed** — built production bundle in `frontend/dist/`
