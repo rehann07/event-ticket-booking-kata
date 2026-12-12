@@ -16,8 +16,10 @@ export interface CreateEventPayload {
   category: string;
   startsAt: string;
   ticketPrice: number;
-  totalSeats: number;
+  seatsAvailable: number;
 }
+
+export type UpdateEventPayload = Partial<CreateEventPayload>;
 
 export interface BookingItem {
   id: number;
@@ -96,6 +98,18 @@ export function createEvent(payload: CreateEventPayload, token?: string | null):
   }).then((res) => parseJson<EventItem>(res, "Failed to create event"));
 }
 
+export function updateEventById(
+  eventId: number,
+  payload: UpdateEventPayload,
+  token?: string | null
+): Promise<EventItem> {
+  return fetch(`${API_BASE}/api/events/${eventId}`, {
+    method: "PUT",
+    headers: authHeaders(token),
+    body: JSON.stringify(payload),
+  }).then((res) => parseJson<EventItem>(res, "Failed to update event"));
+}
+
 export function addEventSeats(
   eventId: number,
   seats: number,
@@ -135,10 +149,17 @@ export function createBooking(
   },
   token?: string | null
 ): Promise<BookingItem> {
-  return fetch(`${API_BASE}/api/bookings`, {
+  const endpoint = token
+    ? `${API_BASE}/api/events/${payload.eventId}/book`
+    : `${API_BASE}/api/bookings`;
+  const body = token
+    ? JSON.stringify({ tickets: payload.tickets })
+    : JSON.stringify(payload);
+
+  return fetch(endpoint, {
     method: "POST",
     headers: authHeaders(token),
-    body: JSON.stringify(payload),
+    body,
   }).then((res) => parseJson<BookingItem>(res, "Failed to book tickets"));
 }
 

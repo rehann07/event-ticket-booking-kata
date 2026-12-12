@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+﻿import { useEffect, useState, type FormEvent } from "react";
 import {
   addEventSeats,
   cancelBooking,
@@ -9,6 +9,7 @@ import {
   fetchUserBookings,
   loginUser,
   registerUser,
+  updateEventById,
   type AuthUser,
   type BookingItem,
   type EventItem,
@@ -36,6 +37,12 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [ticketCounts, setTicketCounts] = useState<Record<number, number>>({});
   const [seatAdditions, setSeatAdditions] = useState<Record<number, number>>({});
+  const [editingEventId, setEditingEventId] = useState<number | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editVenue, setEditVenue] = useState("");
+  const [editCategory, setEditCategory] = useState("");
+  const [editTicketPrice, setEditTicketPrice] = useState("");
+  const [editSeatsAvailable, setEditSeatsAvailable] = useState("");
   const [userId, setUserId] = useState<number>(1);
   const [token, setToken] = useState<string | null>(null);
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
@@ -124,6 +131,7 @@ export default function App() {
   function handleLogout() {
     setToken(null);
     setCurrentUser(null);
+    setEditingEventId(null);
     setUserId(1);
     setBookingMessage("Logged out.");
   }
@@ -150,6 +158,39 @@ export default function App() {
       ...prev,
       [eventId]: Number.isNaN(parsed) ? 0 : parsed,
     }));
+  }
+
+  function startEditingEvent(event: EventItem) {
+    setEditingEventId(event.id);
+    setEditName(event.name);
+    setEditVenue(event.venue);
+    setEditCategory(event.category);
+    setEditTicketPrice(String(event.ticketPrice));
+    setEditSeatsAvailable(String(event.seatsAvailable));
+  }
+
+  async function handleSaveEventEdit(e: FormEvent, eventId: number) {
+    e.preventDefault();
+    setBookingMessage(null);
+    setError(null);
+    try {
+      const updated = await updateEventById(
+        eventId,
+        {
+          name: editName.trim(),
+          venue: editVenue.trim(),
+          category: editCategory.trim(),
+          ticketPrice: Number(editTicketPrice),
+          seatsAvailable: Number(editSeatsAvailable),
+        },
+        token
+      );
+      setEvents((prev) => prev.map((item) => (item.id === eventId ? updated : item)));
+      setEditingEventId(null);
+      setBookingMessage(`Updated event ${updated.name}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update event");
+    }
   }
 
   async function handleAddSeats(eventId: number) {
@@ -190,7 +231,7 @@ export default function App() {
           category: category.trim(),
           startsAt,
           ticketPrice: Number(ticketPrice),
-          totalSeats: Number(totalSeats),
+          seatsAvailable: Number(totalSeats),
         },
         token
       );
@@ -229,7 +270,7 @@ export default function App() {
         )
       );
       setBookings((prev) => [...prev, booking]);
-      setBookingMessage(`Booking #${booking.id} confirmed for ${event.name} (â‚¹${booking.totalPrice}).`);
+      setBookingMessage(`Booking #${booking.id} confirmed for ${event.name} (₹${booking.totalPrice}).`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to book tickets");
     }
@@ -479,6 +520,7 @@ export default function App() {
                   const inputId = `tickets-${event.id}`;
                   const seatsInputId = `add-seats-${event.id}`;
                   const bookable = isEventBookable(event);
+                  const isEditing = editingEventId === event.id;
                   return (
                     <article
                       key={event.id}
@@ -491,7 +533,7 @@ export default function App() {
                       <h2 className="text-lg font-semibold">{event.name}</h2>
                       <p className="text-sm text-slate-300">{event.venue}</p>
                       <div className="flex items-center justify-between pt-2 text-sm">
-                        <span>â‚¹{event.ticketPrice}</span>
+                        <span>₹{event.ticketPrice}</span>
                         <span>{event.seatsAvailable} seats left</span>
                       </div>
                       <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-800">
@@ -516,34 +558,93 @@ export default function App() {
                         </button>
                       </div>
                       {currentUser?.role === "ADMIN" && (
-                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs">
-                          <label htmlFor={seatsInputId} className="text-slate-300 flex items-center gap-1.5">
-                            <span>Add Seats</span>
-                            <input
-                              id={seatsInputId}
-                              type="number"
-                              min={1}
-                              value={getSeatAddition(event.id)}
-                              onChange={(e) => handleSeatAdditionChange(event.id, e.target.value)}
-                              className="w-16 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-slate-100"
-                            />
-                          </label>
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => handleAddSeats(event.id)}
-                              className="rounded bg-amber-600 hover:bg-amber-500 px-2.5 py-1 font-medium text-white cursor-pointer"
-                            >
-                              Add Seats
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteEvent(event.id)}
-                              className="rounded bg-rose-700 hover:bg-rose-600 px-2.5 py-1 font-medium text-white cursor-pointer"
-                            >
-                              Delete
-                            </button>
+                        <div className="space-y-2 pt-2 border-t border-slate-800/80 text-xs">
+                          <div className="flex items-center justify-between gap-2">
+                            <label htmlFor={seatsInputId} className="text-slate-300 flex items-center gap-1.5">
+                              <span>Add Seats</span>
+                              <input
+                                id={seatsInputId}
+                                type="number"
+                                min={1}
+                                value={getSeatAddition(event.id)}
+                                onChange={(e) => handleSeatAdditionChange(event.id, e.target.value)}
+                                className="w-16 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-slate-100"
+                              />
+                            </label>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleAddSeats(event.id)}
+                                className="rounded bg-amber-600 hover:bg-amber-500 px-2.5 py-1 font-medium text-white cursor-pointer"
+                              >
+                                Add Seats
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => (isEditing ? setEditingEventId(null) : startEditingEvent(event))}
+                                className="rounded bg-slate-700 hover:bg-slate-600 px-2.5 py-1 font-medium text-white cursor-pointer"
+                              >
+                                {isEditing ? "Cancel Edit" : "Edit"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteEvent(event.id)}
+                                className="rounded bg-rose-700 hover:bg-rose-600 px-2.5 py-1 font-medium text-white cursor-pointer"
+                              >
+                                Delete
+                              </button>
+                            </div>
                           </div>
+                          {isEditing && (
+                            <form
+                              onSubmit={(e) => handleSaveEventEdit(e, event.id)}
+                              className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-800"
+                            >
+                              <input
+                                type="text"
+                                aria-label="Edit Event Name"
+                                value={editName}
+                                onChange={(e) => setEditName(e.target.value)}
+                                className="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-100"
+                              />
+                              <input
+                                type="text"
+                                aria-label="Edit Event Venue"
+                                value={editVenue}
+                                onChange={(e) => setEditVenue(e.target.value)}
+                                className="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-100"
+                              />
+                              <input
+                                type="text"
+                                aria-label="Edit Event Category"
+                                value={editCategory}
+                                onChange={(e) => setEditCategory(e.target.value)}
+                                className="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-100"
+                              />
+                              <input
+                                type="number"
+                                min={0}
+                                aria-label="Edit Ticket Price"
+                                value={editTicketPrice}
+                                onChange={(e) => setEditTicketPrice(e.target.value)}
+                                className="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-100"
+                              />
+                              <input
+                                type="number"
+                                min={0}
+                                aria-label="Edit Seats Available"
+                                value={editSeatsAvailable}
+                                onChange={(e) => setEditSeatsAvailable(e.target.value)}
+                                className="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-100"
+                              />
+                              <button
+                                type="submit"
+                                className="rounded bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1 font-medium text-white cursor-pointer"
+                              >
+                                Save Changes
+                              </button>
+                            </form>
+                          )}
                         </div>
                       )}
                     </article>
@@ -568,7 +669,7 @@ export default function App() {
                   <div>
                     <span className="font-medium">Booking #{booking.id}</span>{" "}
                     <span className="text-slate-400">
-                      ({booking.tickets} tickets Â· â‚¹{booking.totalPrice})
+                      ({booking.tickets} tickets · ₹{booking.totalPrice})
                     </span>
                   </div>
                   <div className="flex items-center gap-3">
