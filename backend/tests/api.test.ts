@@ -8,6 +8,19 @@ function futureIso(hoursFromNow = 24) {
   return new Date(Date.now() + hoursFromNow * 60 * 60 * 1000).toISOString();
 }
 
+async function getAdminToken() {
+  const email = `admin-api-${randomUUID()}@example.com`;
+  const password = "Password123!";
+  await request(app).post("/api/auth/register").send({
+    email,
+    name: "API Admin",
+    password,
+    role: "ADMIN",
+  });
+  const login = await request(app).post("/api/auth/login").send({ email, password });
+  return login.body.token as string;
+}
+
 describe("Event & Booking REST API", () => {
   it("exposes GET /api/health and sets CORS headers", async () => {
     const res = await request(app)
@@ -20,6 +33,7 @@ describe("Event & Booking REST API", () => {
   });
 
   it("creates an event via POST /api/events and rejects duplicate eventCode with 409", async () => {
+    const adminToken = await getAdminToken();
     const eventCode = `API-EVT-${randomUUID()}`;
     const payload = {
       eventCode,
@@ -33,6 +47,7 @@ describe("Event & Booking REST API", () => {
 
     const created = await request(app)
       .post("/api/events")
+      .set("Authorization", `Bearer ${adminToken}`)
       .send(payload);
 
     expect(created.status).toBe(201);
@@ -40,6 +55,7 @@ describe("Event & Booking REST API", () => {
 
     const duplicate = await request(app)
       .post("/api/events")
+      .set("Authorization", `Bearer ${adminToken}`)
       .send(payload);
 
     expect(duplicate.status).toBe(409);
@@ -47,6 +63,7 @@ describe("Event & Booking REST API", () => {
   });
 
   it("books tickets via POST /api/bookings and cancels via POST /api/bookings/:id/cancel", async () => {
+    const adminToken = await getAdminToken();
     const user = await db.orm.User.create({
       email: `api-user-${randomUUID()}@example.com`,
       name: "API Attendee",
@@ -54,6 +71,7 @@ describe("Event & Booking REST API", () => {
 
     const eventRes = await request(app)
       .post("/api/events")
+      .set("Authorization", `Bearer ${adminToken}`)
       .send({
         eventCode: `API-BKG-${randomUUID()}`,
         name: "Music Fest",
@@ -87,6 +105,7 @@ describe("Event & Booking REST API", () => {
   });
 
   it("lists events via GET /api/events and filters bookings via GET /api/bookings?userId=...", async () => {
+    const adminToken = await getAdminToken();
     const userA = await db.orm.User.create({
       email: `user-a-${randomUUID()}@example.com`,
       name: "User A",
@@ -99,6 +118,7 @@ describe("Event & Booking REST API", () => {
     const code = `API-LIST-${randomUUID()}`;
     const eventRes = await request(app)
       .post("/api/events")
+      .set("Authorization", `Bearer ${adminToken}`)
       .send({
         eventCode: code,
         name: "Design Talk",

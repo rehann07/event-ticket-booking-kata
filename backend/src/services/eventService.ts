@@ -12,6 +12,17 @@ export interface CreateEventInput {
 
 export type UpdateEventInput = Partial<CreateEventInput>;
 
+export interface EventSearchCriteria {
+  q?: string;
+  name?: string;
+  venue?: string;
+  category?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  from?: Date;
+  to?: Date;
+}
+
 export class EventService {
   private async ensureUniqueEventCode(eventCode: string, excludeEventId?: number) {
     const existing = await db.orm.Event
@@ -42,8 +53,66 @@ export class EventService {
       await this.ensureUniqueEventCode(input.eventCode, id);
     }
 
-    return db.orm.Event
+    const updated = await db.orm.Event
       .where({ id })
       .update(input);
+
+    const refreshed = await db.orm.Event
+      .where({ id })
+      .first();
+
+    return refreshed ?? updated;
+  }
+
+  async deleteEvent(id: number) {
+    const existing = await db.orm.Event
+      .where({ id })
+      .first();
+
+    if (!existing) {
+      throw new Error("Event not found");
+    }
+
+    await db.orm.Event
+      .where({ id })
+      .delete();
+  }
+
+  async searchEvents(criteria: EventSearchCriteria) {
+    const all = await db.orm.Event.all();
+    const q = criteria.q?.trim().toLowerCase();
+    const name = criteria.name?.trim().toLowerCase();
+    const venue = criteria.venue?.trim().toLowerCase();
+    const category = criteria.category?.trim().toLowerCase();
+
+    return all.filter((ev) => {
+      const evName = String(ev.name ?? "").toLowerCase();
+      const evVenue = String(ev.venue ?? "").toLowerCase();
+      const evCategory = String(ev.category ?? "").toLowerCase();
+      const evCode = String(ev.eventCode ?? "").toLowerCase();
+      const price = Number(ev.ticketPrice);
+      const startsAtMs = new Date(ev.startsAt as unknown as string).getTime();
+
+      if (q) {
+        const hay = `${evName} ${evVenue} ${evCategory} ${evCode}`;
+        if (!hay.includes(q)) return false;
+      }
+      if (name && !evName.includes(name)) return false;
+      if (venue && !evVenue.includes(venue)) return false;
+      if (category && evCategory !== category) return false;
+      if (criteria.minPrice !== undefined && !Number.isNaN(criteria.minPrice) && price < criteria.minPrice) {
+        return false;
+      }
+      if (criteria.maxPrice !== undefined && !Number.isNaN(criteria.maxPrice) && price > criteria.maxPrice) {
+        return false;
+      }
+      if (criteria.from && !Number.isNaN(criteria.from.getTime()) && startsAtMs < criteria.from.getTime()) {
+        return false;
+      }
+      if (criteria.to && !Number.isNaN(criteria.to.getTime()) && startsAtMs > criteria.to.getTime()) {
+        return false;
+      }
+      return true;
+    });
   }
 }
