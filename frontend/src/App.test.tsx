@@ -1,4 +1,4 @@
-﻿import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
@@ -12,6 +12,17 @@ const sampleEvent = {
   startsAt: "2027-02-15T10:00:00.000Z",
   ticketPrice: 500,
   seatsAvailable: 45,
+};
+
+const secondEvent = {
+  id: 2,
+  eventCode: "EVT-MUM-202",
+  name: "Mumbai Jazz Night",
+  venue: "Open Air Theatre",
+  category: "concert",
+  startsAt: "2027-03-10T18:00:00.000Z",
+  ticketPrice: 800,
+  seatsAvailable: 30,
 };
 
 function mockJsonResponse(data: unknown, ok = true) {
@@ -135,5 +146,33 @@ describe("Event Ticket Booking Frontend", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(/requested tickets exceed seats available/i);
+  });
+
+  it("filters displayed events by name, category, or eventCode", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(mockJsonResponse([sampleEvent, secondEvent]))
+      .mockResolvedValueOnce(mockJsonResponse([]));
+
+    render(<App />);
+
+    await screen.findByText("Solapur Tech Summit");
+    expect(screen.getByText("Mumbai Jazz Night")).toBeInTheDocument();
+
+    const searchInput = screen.getByRole("searchbox", { name: /search events/i });
+
+    await user.type(searchInput, "jazz");
+    expect(screen.getByText("Mumbai Jazz Night")).toBeInTheDocument();
+    expect(screen.queryByText("Solapur Tech Summit")).not.toBeInTheDocument();
+
+    await user.clear(searchInput);
+    await user.type(searchInput, "conference");
+    expect(screen.getByText("Solapur Tech Summit")).toBeInTheDocument();
+    expect(screen.queryByText("Mumbai Jazz Night")).not.toBeInTheDocument();
+
+    await user.clear(searchInput);
+    await user.type(searchInput, "EVT-MUM-202");
+    expect(screen.getByText("Mumbai Jazz Night")).toBeInTheDocument();
+    expect(screen.queryByText("Solapur Tech Summit")).not.toBeInTheDocument();
   });
 });

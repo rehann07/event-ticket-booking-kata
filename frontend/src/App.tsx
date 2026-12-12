@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   cancelBooking,
   createBooking,
@@ -7,6 +7,7 @@ import {
   type BookingItem,
   type EventItem,
 } from "./api/bookingApi";
+import { filterEvents } from "./utils/filterEvents";
 
 export type { BookingItem, EventItem };
 
@@ -18,6 +19,7 @@ export default function App() {
   const [bookingMessage, setBookingMessage] = useState<string | null>(null);
   const [ticketCounts, setTicketCounts] = useState<Record<number, number>>({});
   const [userId, setUserId] = useState<number>(1);
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -112,6 +114,8 @@ export default function App() {
     }
   }
 
+  const filteredEvents = filterEvents(events, searchQuery);
+
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 p-6">
       <div className="max-w-5xl mx-auto space-y-8">
@@ -134,48 +138,61 @@ export default function App() {
         {bookingMessage && <p className="text-emerald-400">{bookingMessage}</p>}
 
         {!loading && !error && (
-          <section aria-label="Events" className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {events.map((event) => {
-              const inputId = `tickets-${event.id}`;
-              return (
-                <article
-                  key={event.id}
-                  className="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-3"
-                >
-                  <div className="flex items-center justify-between text-xs text-slate-400">
-                    <span>{event.eventCode}</span>
-                    <span className="uppercase">{event.category}</span>
-                  </div>
-                  <h2 className="text-lg font-semibold">{event.name}</h2>
-                  <p className="text-sm text-slate-300">{event.venue}</p>
-                  <div className="flex items-center justify-between pt-2 text-sm">
-                    <span>₹{event.ticketPrice}</span>
-                    <span>{event.seatsAvailable} seats left</span>
-                  </div>
-                  <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-800">
-                    <label htmlFor={inputId} className="text-xs text-slate-300 flex items-center gap-2">
-                      <span>Tickets</span>
-                      <input
-                        id={inputId}
-                        type="number"
-                        min={1}
-                        value={getTicketCount(event.id)}
-                        onChange={(e) => handleTicketChange(event.id, e.target.value)}
-                        className="w-20 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-sm text-slate-100"
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => handleBookTickets(event)}
-                      className="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-sm font-medium text-white cursor-pointer"
-                    >
-                      Book Tickets
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </section>
+          <div className="space-y-4">
+            <label htmlFor="event-search" className="text-sm text-slate-300 flex items-center gap-2">
+              <span>Search events</span>
+              <input
+                id="event-search"
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Name, category, or code"
+                className="w-64 rounded border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-100 placeholder:text-slate-500"
+              />
+            </label>
+            <section aria-label="Events" className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {filteredEvents.map((event) => {
+                const inputId = `tickets-${event.id}`;
+                return (
+                  <article
+                    key={event.id}
+                    className="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-3"
+                  >
+                    <div className="flex items-center justify-between text-xs text-slate-400">
+                      <span>{event.eventCode}</span>
+                      <span className="uppercase">{event.category}</span>
+                    </div>
+                    <h2 className="text-lg font-semibold">{event.name}</h2>
+                    <p className="text-sm text-slate-300">{event.venue}</p>
+                    <div className="flex items-center justify-between pt-2 text-sm">
+                      <span>₹{event.ticketPrice}</span>
+                      <span>{event.seatsAvailable} seats left</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-800">
+                      <label htmlFor={inputId} className="text-xs text-slate-300 flex items-center gap-2">
+                        <span>Tickets</span>
+                        <input
+                          id={inputId}
+                          type="number"
+                          min={1}
+                          value={getTicketCount(event.id)}
+                          onChange={(e) => handleTicketChange(event.id, e.target.value)}
+                          className="w-20 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-sm text-slate-100"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => handleBookTickets(event)}
+                        className="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-sm font-medium text-white cursor-pointer"
+                      >
+                        Book Tickets
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </section>
+          </div>
         )}
 
         <section aria-label="My Bookings" className="space-y-3">
