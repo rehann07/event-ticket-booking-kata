@@ -20,12 +20,21 @@ export type { BookingItem, EventItem };
 
 const DEFAULT_STARTS_AT = "2027-03-10T18:00:00.000Z";
 
+function isEventUpcoming(startsAt: string): boolean {
+  const startsMs = new Date(startsAt).getTime();
+  return Number.isNaN(startsMs) || startsMs > Date.now();
+}
+
 function isEventBookable(event: EventItem): boolean {
-  if (event.seatsAvailable <= 0) {
+  return event.seatsAvailable > 0 && isEventUpcoming(event.startsAt);
+}
+
+function isBookingCancellable(booking: BookingItem, events: EventItem[]): boolean {
+  if (booking.status !== "confirmed") {
     return false;
   }
-  const startsMs = new Date(event.startsAt).getTime();
-  return Number.isNaN(startsMs) || startsMs > Date.now();
+  const event = events.find((item) => item.id === booking.eventId);
+  return !event || isEventUpcoming(event.startsAt);
 }
 
 export default function App() {
@@ -507,7 +516,7 @@ export default function App() {
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Name, category, or code"
+                placeholder="Name, venue, category, or code"
                 className="w-64 rounded border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-100 placeholder:text-slate-500"
               />
             </label>
@@ -674,7 +683,7 @@ export default function App() {
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="capitalize">{booking.status}</span>
-                    {booking.status === "confirmed" && (
+                    {isBookingCancellable(booking, events) && (
                       <button
                         type="button"
                         onClick={() => handleCancelBooking(booking)}
