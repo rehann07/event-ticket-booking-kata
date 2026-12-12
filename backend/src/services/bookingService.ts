@@ -8,6 +8,10 @@ export interface BookTicketsInput {
 
 export class BookingService {
   async bookTickets(input: BookTicketsInput) {
+    if (!Number.isInteger(input.tickets) || input.tickets < 1) {
+      throw new Error("Ticket count must be a whole number of at least 1");
+    }
+
     const event = await db.orm.Event
       .where({ id: input.eventId })
       .first();
@@ -18,6 +22,10 @@ export class BookingService {
 
     if (new Date(event.startsAt).getTime() <= Date.now()) {
       throw new Error("Cannot book tickets for a past event or an event that has already started");
+    }
+
+    if (input.tickets > event.seatsAvailable) {
+      throw new Error("Requested tickets exceed seats available");
     }
 
     return db.orm.Booking.create({
