@@ -90,4 +90,42 @@ describe("BookingService - Booking rules", () => {
       .first();
     expect(unchanged?.seatsAvailable).toBe(5);
   });
+
+  it("creates a confirmed booking with totalPrice and decrements seatsAvailable", async () => {
+    const eventService = new EventService();
+    const bookingService = new BookingService();
+
+    const user = await db.orm.User.create({
+      email: `user-${randomUUID()}@example.com`,
+      name: "Test Attendee",
+    });
+
+    const event = await eventService.createEvent({
+      eventCode: `EVT-BOOK-${randomUUID()}`,
+      name: "Symphony Night",
+      venue: "Grand Hall",
+      category: "concert",
+      startsAt: futureDate(96),
+      ticketPrice: 750,
+      seatsAvailable: 20,
+    });
+
+    const booking = await bookingService.bookTickets({
+      userId: user.id,
+      eventId: event.id,
+      tickets: 3,
+    });
+
+    expect(booking.userId).toBe(user.id);
+    expect(booking.eventId).toBe(event.id);
+    expect(booking.tickets).toBe(3);
+    expect(booking.totalPrice).toBe(2250);
+    expect(booking.status).toBe("confirmed");
+    expect(booking.bookedAt).toBeDefined();
+
+    const updatedEvent = await db.orm.Event
+      .where({ id: event.id })
+      .first();
+    expect(updatedEvent?.seatsAvailable).toBe(17);
+  });
 });
