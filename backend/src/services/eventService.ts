@@ -64,6 +64,32 @@ export class EventService {
     return refreshed ?? updated;
   }
 
+  async addSeats(eventId: number, seats: number) {
+    if (!Number.isInteger(seats) || seats < 1) {
+      throw new Error("Seats to add must be a whole number of at least 1");
+    }
+
+    const existing = await db.orm.Event
+      .where({ id: eventId })
+      .first();
+
+    if (!existing) {
+      throw new Error("Event not found");
+    }
+
+    await db.orm.Event
+      .where({ id: eventId })
+      .update({
+        seatsAvailable: Number(existing.seatsAvailable) + seats,
+      });
+
+    const refreshed = await db.orm.Event
+      .where({ id: eventId })
+      .first();
+
+    return refreshed;
+  }
+
   async deleteEvent(id: number) {
     const existing = await db.orm.Event
       .where({ id })

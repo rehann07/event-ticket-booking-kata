@@ -1,11 +1,13 @@
-import { Router, type Request, type Response } from "express";
+﻿import { Router, type Request, type Response } from "express";
 import { db } from "../prisma/db.js";
 import { EventService } from "../services/eventService.js";
-import { requireAdmin, requireAuth } from "../middleware/requireAuth.js";
+import { BookingService } from "../services/bookingService.js";
+import { requireAdmin, requireAuth, type AuthenticatedRequest } from "../middleware/requireAuth.js";
 import { sendServiceError } from "./httpError.js";
 
 const router = Router();
 const eventService = new EventService();
+const bookingService = new BookingService();
 
 router.get("/", async (_req: Request, res: Response) => {
   try {
@@ -99,6 +101,34 @@ router.delete("/:id", requireAuth, requireAdmin, async (req: Request, res: Respo
     return res.status(200).json({ deleted: true, id });
   } catch (err) {
     return sendServiceError(res, err, "Failed to delete event");
+  }
+});
+
+router.post("/:id/book", requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const eventId = Number(req.params.id);
+    const userId = Number(req.authUser?.sub);
+
+    const booking = await bookingService.bookTickets({
+      userId,
+      eventId,
+      tickets: Number(req.body.tickets),
+    });
+
+    return res.status(201).json(booking);
+  } catch (err) {
+    return sendServiceError(res, err, "Failed to book tickets");
+  }
+});
+
+router.post("/:id/add-seats", requireAuth, requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const eventId = Number(req.params.id);
+    const seats = Number(req.body.seats);
+    const updatedEvent = await eventService.addSeats(eventId, seats);
+    return res.status(200).json(updatedEvent);
+  } catch (err) {
+    return sendServiceError(res, err, "Failed to add seats");
   }
 });
 
