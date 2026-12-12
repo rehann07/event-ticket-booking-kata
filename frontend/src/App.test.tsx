@@ -14,9 +14,9 @@ const sampleEvent = {
   seatsAvailable: 45,
 };
 
-function mockJsonResponse(data: unknown) {
+function mockJsonResponse(data: unknown, ok = true) {
   return {
-    ok: true,
+    ok,
     json: async () => data,
   } as Response;
 }
@@ -114,5 +114,26 @@ describe("Event Ticket Booking Frontend", () => {
       })
     );
     expect(await screen.findByText(/^cancelled$/i)).toBeInTheDocument();
+  });
+
+  it("shows an alert error message when POST /api/bookings fails", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(mockJsonResponse([sampleEvent]))
+      .mockResolvedValueOnce(mockJsonResponse([]))
+      .mockResolvedValueOnce(
+        mockJsonResponse(
+          { error: "Requested tickets exceed seats available" },
+          false
+        )
+      );
+
+    render(<App />);
+
+    await screen.findByText("Solapur Tech Summit");
+    await user.click(screen.getByRole("button", { name: /book tickets/i }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/requested tickets exceed seats available/i);
   });
 });
