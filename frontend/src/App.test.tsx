@@ -246,6 +246,7 @@ describe("Event Ticket Booking Frontend", () => {
           user: { id: 99, email: "admin@test.com", name: "Admin", role: "ADMIN" },
         })
       )
+      .mockResolvedValueOnce(mockJsonResponse([sampleEvent]))
       .mockResolvedValueOnce(mockJsonResponse([]))
       .mockResolvedValueOnce(
         mockJsonResponse({
