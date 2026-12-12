@@ -128,4 +128,38 @@ describe("BookingService - Booking rules", () => {
       .first();
     expect(updatedEvent?.seatsAvailable).toBe(17);
   });
+
+  it("rejects cancellation when requested by a user who did not make the booking", async () => {
+    const eventService = new EventService();
+    const bookingService = new BookingService();
+
+    const owner = await db.orm.User.create({
+      email: `owner-${randomUUID()}@example.com`,
+      name: "Booking Owner",
+    });
+    const otherUser = await db.orm.User.create({
+      email: `other-${randomUUID()}@example.com`,
+      name: "Other User",
+    });
+
+    const event = await eventService.createEvent({
+      eventCode: `EVT-CXL-${randomUUID()}`,
+      name: "Comedy Gala",
+      venue: "City Hall",
+      category: "theatre",
+      startsAt: futureDate(48),
+      ticketPrice: 400,
+      seatsAvailable: 30,
+    });
+
+    const booking = await bookingService.bookTickets({
+      userId: owner.id,
+      eventId: event.id,
+      tickets: 2,
+    });
+
+    await expect(
+      bookingService.cancelBooking(booking.id, otherUser.id)
+    ).rejects.toThrow(/only the user who made|unauthorized|not allowed/i);
+  });
 });
