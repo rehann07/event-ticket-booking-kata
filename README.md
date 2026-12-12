@@ -92,14 +92,14 @@ npm run build
 
 ## Screenshots
 
-> Add screenshots of the running application here (e.g., saved under `docs/screenshots/` and committed) before final review:
+### 1. Authentication & Event Dashboard
+![Event Dashboard and Search](docs/screenshots/dashboard.png)
 
-1. **Authentication & Event Dashboard**
-   - `![Event Dashboard and Search](docs/screenshots/dashboard.png)` *(capture login/register forms, search bar, and upcoming events grid)*
-2. **Ticket Booking & My Bookings**
-   - `![Ticket Booking and My Bookings](docs/screenshots/bookings.png)` *(capture booking confirmation, seat count update, and My Bookings cancellation state)*
-3. **Admin Event Management**
-   - `![Admin Event Controls](docs/screenshots/admin-controls.png)` *(capture Admin logged in with Create Event, Edit Event, Add Seats, and Delete controls)*
+### 2. Ticket Booking & My Bookings
+![Ticket Booking and My Bookings](docs/screenshots/bookings.png)
+
+### 3. Admin Event Management
+![Admin Event Controls](docs/screenshots/admin-controls.png)
 
 ---
 
