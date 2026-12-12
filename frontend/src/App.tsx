@@ -1,26 +1,14 @@
 ﻿import { useEffect, useState } from "react";
+import {
+  cancelBooking,
+  createBooking,
+  fetchEvents,
+  fetchUserBookings,
+  type BookingItem,
+  type EventItem,
+} from "./api/bookingApi";
 
-export interface EventItem {
-  id: number;
-  eventCode: string;
-  name: string;
-  venue: string;
-  category: string;
-  startsAt: string;
-  ticketPrice: number;
-  seatsAvailable: number;
-}
-
-export interface BookingItem {
-  id: number;
-  userId: number;
-  eventId: number;
-  tickets: number;
-  totalPrice: number;
-  status: string;
-}
-
-const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
+export type { BookingItem, EventItem };
 
 export default function App() {
   const [events, setEvents] = useState<EventItem[]>([]);
@@ -36,21 +24,9 @@ export default function App() {
 
     async function loadDashboard() {
       try {
-        const [eventsRes, bookingsRes] = await Promise.all([
-          fetch(`${API_BASE}/api/events`),
-          fetch(`${API_BASE}/api/bookings?userId=${userId}`),
-        ]);
-
-        if (!eventsRes.ok) {
-          throw new Error("Failed to load events");
-        }
-        if (!bookingsRes.ok) {
-          throw new Error("Failed to load bookings");
-        }
-
-        const [eventsData, bookingsData]: [EventItem[], BookingItem[]] = await Promise.all([
-          eventsRes.json(),
-          bookingsRes.json(),
+        const [eventsData, bookingsData] = await Promise.all([
+          fetchEvents(),
+          fetchUserBookings(userId),
         ]);
 
         if (active) {
@@ -93,22 +69,12 @@ export default function App() {
     setError(null);
 
     try {
-      const res = await fetch(`${API_BASE}/api/bookings`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          userId,
-          eventId: event.id,
-          tickets,
-        }),
+      const booking = await createBooking({
+        userId,
+        eventId: event.id,
+        tickets,
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error ?? "Failed to book tickets");
-      }
-
-      const booking: BookingItem = data;
       setEvents((prev) =>
         prev.map((item) =>
           item.id === event.id
@@ -128,18 +94,8 @@ export default function App() {
     setError(null);
 
     try {
-      const res = await fetch(`${API_BASE}/api/bookings/${booking.id}/cancel`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId }),
-      });
+      const updated = await cancelBooking(booking.id, userId);
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error ?? "Failed to cancel booking");
-      }
-
-      const updated: BookingItem = data;
       setBookings((prev) =>
         prev.map((item) => (item.id === updated.id ? updated : item))
       );
