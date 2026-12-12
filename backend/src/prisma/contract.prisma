@@ -1,13 +1,15 @@
 // use prisma-8
 
 model User {
-  id        Int                @id @default(autoincrement())
-  email     String             @unique
-  username  String?
-  name      String?
-  bookings  Booking[]
-  createdAt DateTime           @default(now()) @onCreate(now())
-  updatedAt temporal.UpdatedAt
+  id           Int                @id @default(autoincrement())
+  email        String             @unique
+  username     String?
+  name         String?
+  passwordHash String?
+  role         String             @default("USER")
+  bookings     Booking[]
+  createdAt    DateTime           @default(now()) @onCreate(now())
+  updatedAt    temporal.UpdatedAt
 }
 
 model Event {

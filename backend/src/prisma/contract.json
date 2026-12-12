@@ -292,6 +292,20 @@
                   "kind": "scalar"
                 }
               },
+              "passwordHash": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sqlite/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "role": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sqlite/text@1",
+                  "kind": "scalar"
+                }
+              },
               "updatedAt": {
                 "nullable": false,
                 "type": {
@@ -337,6 +351,12 @@
                 },
                 "name": {
                   "column": "name"
+                },
+                "passwordHash": {
+                  "column": "passwordHash"
+                },
+                "role": {
+                  "column": "role"
                 },
                 "updatedAt": {
                   "column": "updatedAt"
@@ -579,6 +599,20 @@
                   "dataType": "sqlite/text",
                   "nullable": true
                 },
+                "passwordHash": {
+                  "codecId": "sqlite/text@1",
+                  "dataType": "sqlite/text",
+                  "nullable": true
+                },
+                "role": {
+                  "codecId": "sqlite/text@1",
+                  "dataType": "sqlite/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "USER"
+                  },
+                  "nullable": false
+                },
                 "updatedAt": {
                   "codecId": "sqlite/datetime@1",
                   "dataType": "sqlite/datetime",
@@ -610,7 +644,7 @@
         "id": "__unbound__"
       }
     },
-    "storageHash": "5aed60f1773f70af30441c293dbb8e16c710f7941ef8262f773a85560d8053b6"
+    "storageHash": "ba1ec5f59f025184e013b095e679b7782587e5dfda88e881a67f716a53ff31b4"
   },
   "execution": {
     "executionHash": "c612ba1cbf22918a96bd8c5bf9a745b938a296e78d6939d77b9447d2105d6547",

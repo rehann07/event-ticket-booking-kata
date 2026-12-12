@@ -1,4 +1,5 @@
 ﻿import express, { type Request, type Response, type NextFunction } from "express";
+import authRouter from "./routes/auth.js";
 import eventsRouter from "./routes/events.js";
 import bookingsRouter from "./routes/bookings.js";
 
@@ -22,5 +23,6 @@ app.get("/api/health", (_req: Request, res: Response) => {
   return res.status(200).json({ status: "ok" });
 });
 
+app.use("/api/auth", authRouter);
 app.use("/api/events", eventsRouter);
 app.use("/api/bookings", bookingsRouter);
