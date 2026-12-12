@@ -1,6 +1,7 @@
 ﻿import { describe, it, expect } from "vitest";
 import request from "supertest";
 import { randomUUID } from "node:crypto";
+import { db } from "../src/prisma/db.js";
 import { app } from "../src/app.js";
 
 function futureIso(hoursFromNow = 24) {
@@ -33,5 +34,45 @@ describe("Event & Booking REST API", () => {
 
     expect(duplicate.status).toBe(409);
     expect(duplicate.body.error).toMatch(/event code already exists/i);
+  });
+
+  it("books tickets via POST /api/bookings and cancels via POST /api/bookings/:id/cancel", async () => {
+    const user = await db.orm.User.create({
+      email: `api-user-${randomUUID()}@example.com`,
+      name: "API Attendee",
+    });
+
+    const eventRes = await request(app)
+      .post("/api/events")
+      .send({
+        eventCode: `API-BKG-${randomUUID()}`,
+        name: "Music Fest",
+        venue: "Open Grounds",
+        category: "concert",
+        startsAt: futureIso(72),
+        ticketPrice: 500,
+        seatsAvailable: 30,
+      });
+
+    expect(eventRes.status).toBe(201);
+
+    const bookRes = await request(app)
+      .post("/api/bookings")
+      .send({
+        userId: user.id,
+        eventId: eventRes.body.id,
+        tickets: 3,
+      });
+
+    expect(bookRes.status).toBe(201);
+    expect(bookRes.body.totalPrice).toBe(1500);
+    expect(bookRes.body.status).toBe("confirmed");
+
+    const cancelRes = await request(app)
+      .post(`/api/bookings/${bookRes.body.id}/cancel`)
+      .send({ userId: user.id });
+
+    expect(cancelRes.status).toBe(200);
+    expect(cancelRes.body.status).toBe("cancelled");
   });
 });
