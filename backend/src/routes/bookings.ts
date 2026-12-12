@@ -1,5 +1,6 @@
 ﻿import { Router, type Request, type Response } from "express";
 import { BookingService } from "../services/bookingService.js";
+import { sendServiceError } from "./httpError.js";
 
 const router = Router();
 const bookingService = new BookingService();
@@ -14,8 +15,7 @@ router.post("/", async (req: Request, res: Response) => {
 
     return res.status(201).json(booking);
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to create booking";
-    return res.status(400).json({ error: message });
+    return sendServiceError(res, err, "Failed to create booking");
   }
 });
 
@@ -27,14 +27,7 @@ router.post("/:id/cancel", async (req: Request, res: Response) => {
     const cancelled = await bookingService.cancelBooking(bookingId, userId);
     return res.status(200).json(cancelled);
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to cancel booking";
-    if (/not found/i.test(message)) {
-      return res.status(404).json({ error: message });
-    }
-    if (/only the user who made/i.test(message)) {
-      return res.status(403).json({ error: message });
-    }
-    return res.status(400).json({ error: message });
+    return sendServiceError(res, err, "Failed to cancel booking");
   }
 });
 
