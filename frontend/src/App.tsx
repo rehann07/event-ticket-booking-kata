@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   addEventSeats,
   cancelBooking,
@@ -66,7 +66,7 @@ export default function App() {
 
         if (active) {
           setEvents(eventsData);
-          setBookings(bookingsData);
+          setBookings(Array.isArray(bookingsData) ? bookingsData : []);
         }
       } catch (err) {
         if (active) {
