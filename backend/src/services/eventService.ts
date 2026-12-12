@@ -12,26 +12,22 @@ export interface CreateEventInput {
 
 export class EventService {
   async createEvent(input: CreateEventInput) {
-    const existing = await db.event
-      .findUnique({ where: { eventCode: input.eventCode } })
-      .execute();
+    const existing = await db.orm.Event
+      .where({ eventCode: input.eventCode })
+      .first();
 
     if (existing) {
       throw new Error("Event code already exists");
     }
 
-    return db.event
-      .create({
-        data: {
-          eventCode: input.eventCode,
-          name: input.name,
-          venue: input.venue,
-          category: input.category,
-          startsAt: input.startsAt,
-          ticketPrice: input.ticketPrice,
-          seatsAvailable: input.seatsAvailable,
-        },
-      })
-      .execute();
+    return db.orm.Event.create({
+      eventCode: input.eventCode,
+      name: input.name,
+      venue: input.venue,
+      category: input.category,
+      startsAt: input.startsAt,
+      ticketPrice: input.ticketPrice,
+      seatsAvailable: input.seatsAvailable,
+    });
   }
 }
