@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
 
@@ -25,6 +25,7 @@ function mockJsonResponse(data: unknown, ok = true) {
 describe("Event Ticket Booking Frontend", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    localStorage.clear();
   });
 
   it("fetches and displays available events from GET /api/events", async () => {
@@ -158,10 +159,18 @@ describe("Event Ticket Booking Frontend", () => {
     expect(screen.getByText("Solapur Tech Summit")).toBeInTheDocument();
   });
 
-  it("creates a new event via POST /api/events and displays it in the list", async () => {
+  it("gates Create Event to ADMIN and creates a new event via POST /api/events", async () => {
     const user = userEvent.setup();
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(mockJsonResponse([sampleEvent]))
+      .mockResolvedValueOnce(mockJsonResponse([]))
+      .mockResolvedValueOnce(
+        mockJsonResponse({
+          token: "jwt-admin-token",
+          user: { id: 99, email: "admin@test.com", name: "Admin", role: "ADMIN" },
+        })
+      )
       .mockResolvedValueOnce(mockJsonResponse([sampleEvent]))
       .mockResolvedValueOnce(mockJsonResponse([]))
       .mockResolvedValueOnce(
@@ -183,16 +192,23 @@ describe("Event Ticket Booking Frontend", () => {
     render(<App />);
 
     await screen.findByText("Solapur Tech Summit");
+    expect(screen.queryByRole("region", { name: /create event/i })).not.toBeInTheDocument();
 
-    await user.type(screen.getByLabelText(/event code/i), "EVT-PUN-202");
-    await user.type(screen.getByLabelText(/event name/i), "Pune Dev Meetup");
-    await user.type(screen.getByLabelText(/venue/i), "Tech Park");
-    await user.type(screen.getByLabelText(/category/i), "meetup");
-    await user.clear(screen.getByLabelText(/ticket price/i));
-    await user.type(screen.getByLabelText(/ticket price/i), "250");
-    await user.clear(screen.getByLabelText(/total seats/i));
-    await user.type(screen.getByLabelText(/total seats/i), "60");
-    await user.click(screen.getByRole("button", { name: /create event/i }));
+    await user.type(screen.getByLabelText(/login email/i), "admin@test.com");
+    await user.type(screen.getByLabelText(/login password/i), "Password123!");
+    await user.click(screen.getByRole("button", { name: /^log in$/i }));
+
+    const createSection = await screen.findByRole("region", { name: /create event/i });
+
+    await user.type(within(createSection).getByLabelText(/event code/i), "EVT-PUN-202");
+    await user.type(within(createSection).getByLabelText(/event name/i), "Pune Dev Meetup");
+    await user.type(within(createSection).getByLabelText(/venue/i), "Tech Park");
+    await user.type(within(createSection).getByLabelText(/category/i), "meetup");
+    await user.clear(within(createSection).getByLabelText(/ticket price/i));
+    await user.type(within(createSection).getByLabelText(/ticket price/i), "250");
+    await user.clear(within(createSection).getByLabelText(/total seats/i));
+    await user.type(within(createSection).getByLabelText(/total seats/i), "60");
+    await user.click(within(createSection).getByRole("button", { name: /create event/i }));
 
     expect(fetchMock).toHaveBeenLastCalledWith(
       expect.stringContaining("/api/events"),
@@ -312,9 +328,17 @@ describe("Event Ticket Booking Frontend", () => {
 
     await user.click(await screen.findByRole("button", { name: /^edit$/i }));
 
+    const editCodeInput = screen.getByLabelText(/edit event code/i);
+    await user.clear(editCodeInput);
+    await user.type(editCodeInput, "EVT-SOL-999");
+
     const editNameInput = screen.getByLabelText(/edit event name/i);
     await user.clear(editNameInput);
     await user.type(editNameInput, "Solapur Tech Summit Pro");
+
+    const editStartsAtInput = screen.getByLabelText(/edit starts at/i);
+    await user.clear(editStartsAtInput);
+    await user.type(editStartsAtInput, "2027-06-01T12:00:00.000Z");
 
     const editPriceInput = screen.getByLabelText(/edit ticket price/i);
     await user.clear(editPriceInput);
@@ -329,6 +353,7 @@ describe("Event Ticket Booking Frontend", () => {
         headers: expect.objectContaining({
           Authorization: "Bearer jwt-admin-token",
         }),
+        body: expect.stringContaining("EVT-SOL-999"),
       })
     );
     expect(await screen.findByText("Solapur Tech Summit Pro")).toBeInTheDocument();
@@ -385,5 +410,141 @@ describe("Event Ticket Booking Frontend", () => {
 
     await user.type(screen.getByRole("searchbox", { name: /search events/i }), "Convention Hall");
     expect(screen.getByText("Solapur Tech Summit")).toBeInTheDocument();
+  });
+
+  it("displays event date, status badges, and event names inside My Bookings", async () => {
+    const soldOutEvent = {
+      ...sampleEvent,
+      id: 10,
+      eventCode: "EVT-SOLD-10",
+      name: "Sold Out Gala",
+      seatsAvailable: 0,
+    };
+    const startedEvent = {
+      ...sampleEvent,
+      id: 11,
+      eventCode: "EVT-PAST-11",
+      name: "Started Expo",
+      startsAt: "2024-01-01T10:00:00.000Z",
+      seatsAvailable: 15,
+    };
+
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(mockJsonResponse([sampleEvent, soldOutEvent, startedEvent]))
+      .mockResolvedValueOnce(
+        mockJsonResponse([
+          {
+            id: 40,
+            userId: 1,
+            eventId: 1,
+            tickets: 2,
+            totalPrice: 1000,
+            status: "confirmed",
+          },
+        ])
+      );
+
+    render(<App />);
+
+    await screen.findByText("Solapur Tech Summit");
+    expect(screen.getByText(/sold out/i, { selector: "span" })).toBeInTheDocument();
+    expect(screen.getByText(/event started/i, { selector: "span" })).toBeInTheDocument();
+    expect(screen.getAllByText(/2027/).length).toBeGreaterThan(0);
+
+    const bookingsSection = screen.getByRole("region", { name: /my bookings/i });
+    expect(within(bookingsSection).getByText(/Solapur Tech Summit/)).toBeInTheDocument();
+  });
+
+  it("filters events by category, max price, and date range", async () => {
+    const user = userEvent.setup();
+    const concertEvent = {
+      id: 2,
+      eventCode: "EVT-MUM-202",
+      name: "Mumbai Jazz Night",
+      venue: "Open Air Theatre",
+      category: "concert",
+      startsAt: "2027-03-10T18:00:00.000Z",
+      ticketPrice: 1200,
+      seatsAvailable: 30,
+    };
+    const sportsEvent = {
+      id: 3,
+      eventCode: "EVT-BLR-303",
+      name: "Bangalore Derby",
+      venue: "City Stadium",
+      category: "sports",
+      startsAt: "2027-04-20T14:00:00.000Z",
+      ticketPrice: 300,
+      seatsAvailable: 80,
+    };
+
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(mockJsonResponse([sampleEvent, concertEvent, sportsEvent]))
+      .mockResolvedValueOnce(mockJsonResponse([]));
+
+    render(<App />);
+    await screen.findByText("Solapur Tech Summit");
+
+    await user.selectOptions(screen.getByLabelText(/filter category/i), "concert");
+    expect(screen.getByText("Mumbai Jazz Night")).toBeInTheDocument();
+    expect(screen.queryByText("Solapur Tech Summit")).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText(/filter category/i), "");
+    await user.type(screen.getByLabelText(/max price/i), "600");
+    expect(screen.getByText("Solapur Tech Summit")).toBeInTheDocument();
+    expect(screen.getByText("Bangalore Derby")).toBeInTheDocument();
+    expect(screen.queryByText("Mumbai Jazz Night")).not.toBeInTheDocument();
+
+    await user.clear(screen.getByLabelText(/max price/i));
+    await user.type(screen.getByLabelText(/from date/i), "2027-04-01");
+    await user.type(screen.getByLabelText(/to date/i), "2027-04-30");
+    expect(screen.getByText("Bangalore Derby")).toBeInTheDocument();
+    expect(screen.queryByText("Solapur Tech Summit")).not.toBeInTheDocument();
+  });
+
+  it("hides login/register after sign-in, persists auth in localStorage, and switches navigation tabs", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(mockJsonResponse([sampleEvent]))
+      .mockResolvedValueOnce(mockJsonResponse([]))
+      .mockResolvedValueOnce(
+        mockJsonResponse({
+          token: "jwt-user-token",
+          user: { id: 5, email: "user@test.com", name: "User", role: "USER" },
+        })
+      )
+      .mockResolvedValueOnce(mockJsonResponse([sampleEvent]))
+      .mockResolvedValueOnce(mockJsonResponse([]))
+      .mockResolvedValueOnce(mockJsonResponse([sampleEvent]))
+      .mockResolvedValueOnce(mockJsonResponse([]));
+
+    const { unmount } = render(<App />);
+    await screen.findByText("Solapur Tech Summit");
+
+    await user.type(screen.getByLabelText(/login email/i), "user@test.com");
+    await user.type(screen.getByLabelText(/login password/i), "Password123!");
+    await user.click(screen.getByRole("button", { name: /^log in$/i }));
+
+    expect(await screen.findByText(/user@test\.com \(USER\)/i)).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /authentication/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /create event/i })).not.toBeInTheDocument();
+    expect(localStorage.getItem("authToken")).toBe("jwt-user-token");
+
+    unmount();
+    render(<App />);
+    expect(await screen.findByText(/user@test\.com \(USER\)/i)).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /authentication/i })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: /^my bookings$/i }));
+    expect(screen.queryByRole("region", { name: /^events$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /my bookings/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: /^events$/i }));
+    expect(screen.getByRole("region", { name: /^events$/i })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /my bookings/i })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /log out/i }));
+    expect(localStorage.getItem("authToken")).toBeNull();
+    expect(screen.getByRole("region", { name: /authentication/i })).toBeInTheDocument();
   });
 });
