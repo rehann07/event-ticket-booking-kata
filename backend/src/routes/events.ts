@@ -1,9 +1,19 @@
 ﻿import { Router, type Request, type Response } from "express";
+import { db } from "../prisma/db.js";
 import { EventService } from "../services/eventService.js";
 import { sendServiceError } from "./httpError.js";
 
 const router = Router();
 const eventService = new EventService();
+
+router.get("/", async (_req: Request, res: Response) => {
+  try {
+    const events = await db.orm.Event.all();
+    return res.status(200).json(events);
+  } catch (err) {
+    return sendServiceError(res, err, "Failed to fetch events");
+  }
+});
 
 router.post("/", async (req: Request, res: Response) => {
   try {
