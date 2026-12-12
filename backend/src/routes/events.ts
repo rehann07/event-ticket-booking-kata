@@ -1,4 +1,4 @@
-﻿import { Router, type Request, type Response } from "express";
+import { Router, type Request, type Response } from "express";
 import { db } from "../prisma/db.js";
 import { EventService } from "../services/eventService.js";
 import { BookingService } from "../services/bookingService.js";
@@ -41,16 +41,17 @@ router.get("/search", async (req: Request, res: Response) => {
         ? new Date(req.query.to)
         : undefined;
 
-    const results = await eventService.searchEvents({
-      q,
-      name,
-      venue,
-      category,
-      minPrice,
-      maxPrice,
-      from,
-      to,
-    });
+    const criteria: Parameters<EventService["searchEvents"]>[0] = {};
+    if (q !== undefined) criteria.q = q;
+    if (name !== undefined) criteria.name = name;
+    if (venue !== undefined) criteria.venue = venue;
+    if (category !== undefined) criteria.category = category;
+    if (minPrice !== undefined) criteria.minPrice = minPrice;
+    if (maxPrice !== undefined) criteria.maxPrice = maxPrice;
+    if (from !== undefined) criteria.from = from;
+    if (to !== undefined) criteria.to = to;
+
+    const results = await eventService.searchEvents(criteria);
     return res.status(200).json(results);
   } catch (err) {
     return sendServiceError(res, err, "Failed to search events");
