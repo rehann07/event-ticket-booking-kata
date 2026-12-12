@@ -1,10 +1,15 @@
 ﻿import { useEffect, useState, type FormEvent } from "react";
 import {
+  addEventSeats,
   cancelBooking,
   createBooking,
   createEvent,
+  deleteEventById,
   fetchEvents,
   fetchUserBookings,
+  loginUser,
+  registerUser,
+  type AuthUser,
   type BookingItem,
   type EventItem,
 } from "./api/bookingApi";
@@ -14,6 +19,14 @@ export type { BookingItem, EventItem };
 
 const DEFAULT_STARTS_AT = "2027-03-10T18:00:00.000Z";
 
+function isEventBookable(event: EventItem): boolean {
+  if (event.seatsAvailable <= 0) {
+    return false;
+  }
+  const startsMs = new Date(event.startsAt).getTime();
+  return Number.isNaN(startsMs) || startsMs > Date.now();
+}
+
 export default function App() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [bookings, setBookings] = useState<BookingItem[]>([]);
@@ -22,7 +35,16 @@ export default function App() {
   const [bookingMessage, setBookingMessage] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [ticketCounts, setTicketCounts] = useState<Record<number, number>>({});
+  const [seatAdditions, setSeatAdditions] = useState<Record<number, number>>({});
   const [userId, setUserId] = useState<number>(1);
+  const [token, setToken] = useState<string | null>(null);
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [registerName, setRegisterName] = useState("");
+  const [registerEmail, setRegisterEmail] = useState("");
+  const [registerPassword, setRegisterPassword] = useState("");
 
   const [eventCode, setEventCode] = useState("");
   const [eventName, setEventName] = useState("");
@@ -39,7 +61,7 @@ export default function App() {
       try {
         const [eventsData, bookingsData] = await Promise.all([
           fetchEvents(),
-          fetchUserBookings(userId),
+          fetchUserBookings(userId, token),
         ]);
 
         if (active) {
@@ -62,7 +84,49 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [userId]);
+  }, [userId, token]);
+
+  async function handleLogin(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setBookingMessage(null);
+    try {
+      const res = await loginUser({ email: loginEmail, password: loginPassword });
+      setToken(res.token);
+      setCurrentUser(res.user);
+      setUserId(res.user.id);
+      setLoginPassword("");
+      setBookingMessage(`Logged in as ${res.user.email} (${res.user.role}).`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to log in");
+    }
+  }
+
+  async function handleRegister(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setBookingMessage(null);
+    try {
+      const created = await registerUser({
+        name: registerName,
+        email: registerEmail,
+        password: registerPassword,
+      });
+      setRegisterName("");
+      setRegisterEmail("");
+      setRegisterPassword("");
+      setBookingMessage(`Registered account for ${created.email}. Please log in.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to register");
+    }
+  }
+
+  function handleLogout() {
+    setToken(null);
+    setCurrentUser(null);
+    setUserId(1);
+    setBookingMessage("Logged out.");
+  }
 
   function getTicketCount(eventId: number) {
     return ticketCounts[eventId] ?? 1;
@@ -76,21 +140,60 @@ export default function App() {
     }));
   }
 
+  function getSeatAddition(eventId: number) {
+    return seatAdditions[eventId] ?? 10;
+  }
+
+  function handleSeatAdditionChange(eventId: number, value: string) {
+    const parsed = Number(value);
+    setSeatAdditions((prev) => ({
+      ...prev,
+      [eventId]: Number.isNaN(parsed) ? 0 : parsed,
+    }));
+  }
+
+  async function handleAddSeats(eventId: number) {
+    setBookingMessage(null);
+    setError(null);
+    try {
+      const updated = await addEventSeats(eventId, getSeatAddition(eventId), token);
+      setEvents((prev) => prev.map((item) => (item.id === eventId ? updated : item)));
+      setBookingMessage(`Added seats to ${updated.name}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to add seats");
+    }
+  }
+
+  async function handleDeleteEvent(eventId: number) {
+    setBookingMessage(null);
+    setError(null);
+    try {
+      await deleteEventById(eventId, token);
+      setEvents((prev) => prev.filter((item) => item.id !== eventId));
+      setBookingMessage(`Event #${eventId} deleted.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete event");
+    }
+  }
+
   async function handleCreateEvent(e: FormEvent) {
     e.preventDefault();
     setBookingMessage(null);
     setError(null);
 
     try {
-      const created = await createEvent({
-        eventCode: eventCode.trim(),
-        name: eventName.trim(),
-        venue: venue.trim(),
-        category: category.trim(),
-        startsAt,
-        ticketPrice: Number(ticketPrice),
-        totalSeats: Number(totalSeats),
-      });
+      const created = await createEvent(
+        {
+          eventCode: eventCode.trim(),
+          name: eventName.trim(),
+          venue: venue.trim(),
+          category: category.trim(),
+          startsAt,
+          ticketPrice: Number(ticketPrice),
+          totalSeats: Number(totalSeats),
+        },
+        token
+      );
 
       setEvents((prev) => [...prev, created]);
       setEventCode("");
@@ -109,11 +212,14 @@ export default function App() {
     setError(null);
 
     try {
-      const booking = await createBooking({
-        userId,
-        eventId: event.id,
-        tickets,
-      });
+      const booking = await createBooking(
+        {
+          userId,
+          eventId: event.id,
+          tickets,
+        },
+        token
+      );
 
       setEvents((prev) =>
         prev.map((item) =>
@@ -134,7 +240,7 @@ export default function App() {
     setError(null);
 
     try {
-      const updated = await cancelBooking(booking.id, userId);
+      const updated = await cancelBooking(booking.id, userId, token);
 
       setBookings((prev) =>
         prev.map((item) => (item.id === updated.id ? updated : item))
@@ -159,17 +265,104 @@ export default function App() {
       <div className="max-w-5xl mx-auto space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h1 className="text-2xl font-bold tracking-tight">Event Ticket Booking</h1>
-          <label className="text-sm text-slate-300 flex items-center gap-2">
-            <span>User ID</span>
-            <input
-              type="number"
-              min={1}
-              value={userId}
-              onChange={(e) => setUserId(Number(e.target.value) || 1)}
-              className="w-20 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-slate-100"
-            />
-          </label>
+          <div className="flex items-center gap-3">
+            {currentUser ? (
+              <>
+                <span className="text-sm text-emerald-300">
+                  {currentUser.email} ({currentUser.role})
+                </span>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-200 cursor-pointer"
+                >
+                  Log out
+                </button>
+              </>
+            ) : (
+              <label className="text-sm text-slate-300 flex items-center gap-2">
+                <span>User ID</span>
+                <input
+                  type="number"
+                  min={1}
+                  value={userId}
+                  onChange={(e) => setUserId(Number(e.target.value) || 1)}
+                  className="w-20 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-slate-100"
+                />
+              </label>
+            )}
+          </div>
         </div>
+
+        <section
+          aria-label="Authentication"
+          className="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-xl border border-slate-800 bg-slate-900 p-4"
+        >
+          <form onSubmit={handleLogin} className="space-y-3">
+            <h2 className="text-base font-semibold">Login</h2>
+            <label className="text-xs text-slate-300 block space-y-1">
+              <span>Login Email</span>
+              <input
+                type="email"
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100"
+              />
+            </label>
+            <label className="text-xs text-slate-300 block space-y-1">
+              <span>Login Password</span>
+              <input
+                type="password"
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100"
+              />
+            </label>
+            <button
+              type="submit"
+              className="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3.5 py-1.5 text-sm font-medium text-white cursor-pointer"
+            >
+              Log in
+            </button>
+          </form>
+
+          <form onSubmit={handleRegister} className="space-y-3">
+            <h2 className="text-base font-semibold">Register</h2>
+            <label className="text-xs text-slate-300 block space-y-1">
+              <span>Register Name</span>
+              <input
+                type="text"
+                value={registerName}
+                onChange={(e) => setRegisterName(e.target.value)}
+                className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100"
+              />
+            </label>
+            <label className="text-xs text-slate-300 block space-y-1">
+              <span>Register Email</span>
+              <input
+                type="email"
+                value={registerEmail}
+                onChange={(e) => setRegisterEmail(e.target.value)}
+                className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100"
+              />
+            </label>
+            <label className="text-xs text-slate-300 block space-y-1">
+              <span>Register Password</span>
+              <input
+                type="password"
+                value={registerPassword}
+                onChange={(e) => setRegisterPassword(e.target.value)}
+                className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100"
+              />
+            </label>
+            <button
+              type="submit"
+              className="rounded-lg bg-slate-700 hover:bg-slate-600 px-3.5 py-1.5 text-sm font-medium text-white cursor-pointer"
+            >
+              Register
+            </button>
+          </form>
+        </section>
 
         {loading && <p className="text-slate-400">Loading events...</p>}
         {error && (
@@ -284,6 +477,8 @@ export default function App() {
               <section aria-label="Events" className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {filteredEvents.map((event) => {
                   const inputId = `tickets-${event.id}`;
+                  const seatsInputId = `add-seats-${event.id}`;
+                  const bookable = isEventBookable(event);
                   return (
                     <article
                       key={event.id}
@@ -313,12 +508,44 @@ export default function App() {
                         </label>
                         <button
                           type="button"
+                          disabled={!bookable}
                           onClick={() => handleBookTickets(event)}
-                          className="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-sm font-medium text-white cursor-pointer"
+                          className="rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed px-3 py-1.5 text-sm font-medium text-white cursor-pointer"
                         >
                           Book Tickets
                         </button>
                       </div>
+                      {currentUser?.role === "ADMIN" && (
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs">
+                          <label htmlFor={seatsInputId} className="text-slate-300 flex items-center gap-1.5">
+                            <span>Add Seats</span>
+                            <input
+                              id={seatsInputId}
+                              type="number"
+                              min={1}
+                              value={getSeatAddition(event.id)}
+                              onChange={(e) => handleSeatAdditionChange(event.id, e.target.value)}
+                              className="w-16 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-slate-100"
+                            />
+                          </label>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleAddSeats(event.id)}
+                              className="rounded bg-amber-600 hover:bg-amber-500 px-2.5 py-1 font-medium text-white cursor-pointer"
+                            >
+                              Add Seats
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteEvent(event.id)}
+                              className="rounded bg-rose-700 hover:bg-rose-600 px-2.5 py-1 font-medium text-white cursor-pointer"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </article>
                   );
                 })}
