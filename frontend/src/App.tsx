@@ -20,30 +20,13 @@ import {
   isBookingCancellable,
   isEventBookable,
 } from "./utils/eventStatus";
+import { clearStoredAuth, loadStoredAuth, saveStoredAuth } from "./utils/authStorage";
 import { filterEvents } from "./utils/filterEvents";
+import EventFiltersBar from "./components/EventFiltersBar";
 
 export type { BookingItem, EventItem };
 
 const DEFAULT_STARTS_AT = "2027-03-10T18:00:00.000Z";
-const AUTH_TOKEN_KEY = "authToken";
-const AUTH_USER_KEY = "authUser";
-
-function loadStoredAuth(): { token: string | null; user: AuthUser | null } {
-  try {
-    const storedToken = localStorage.getItem(AUTH_TOKEN_KEY);
-    const rawUser = localStorage.getItem(AUTH_USER_KEY);
-    if (!storedToken || !rawUser) {
-      return { token: null, user: null };
-    }
-    const parsedUser = JSON.parse(rawUser) as AuthUser;
-    if (!parsedUser || typeof parsedUser.id !== "number") {
-      return { token: null, user: null };
-    }
-    return { token: storedToken, user: parsedUser };
-  } catch {
-    return { token: null, user: null };
-  }
-}
 
 export default function App() {
   const initialAuth = loadStoredAuth();
@@ -124,8 +107,7 @@ export default function App() {
     setBookingMessage(null);
     try {
       const res = await loginUser({ email: loginEmail, password: loginPassword });
-      localStorage.setItem(AUTH_TOKEN_KEY, res.token);
-      localStorage.setItem(AUTH_USER_KEY, JSON.stringify(res.user));
+      saveStoredAuth(res.token, res.user);
       setToken(res.token);
       setCurrentUser(res.user);
       setUserId(res.user.id);
@@ -156,8 +138,7 @@ export default function App() {
   }
 
   function handleLogout() {
-    localStorage.removeItem(AUTH_TOKEN_KEY);
-    localStorage.removeItem(AUTH_USER_KEY);
+    clearStoredAuth();
     setToken(null);
     setCurrentUser(null);
     setEditingEventId(null);
@@ -583,96 +564,21 @@ export default function App() {
 
         {!loading && !error && (activeTab === "all" || activeTab === "events") && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-3">
-              <label
-                htmlFor="event-search"
-                className="text-xs text-slate-300 flex flex-col gap-1"
-              >
-                <span>Search events</span>
-                <input
-                  id="event-search"
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Name, venue, category, or code"
-                  className="w-56 rounded border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder:text-slate-500"
-                />
-              </label>
-
-              <label
-                htmlFor="filter-category"
-                className="text-xs text-slate-300 flex flex-col gap-1"
-              >
-                <span>Filter Category</span>
-                <select
-                  id="filter-category"
-                  value={categoryFilter}
-                  onChange={(e) => setCategoryFilter(e.target.value)}
-                  className="rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100"
-                >
-                  <option value="">All Categories</option>
-                  {availableCategories.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label
-                htmlFor="filter-max-price"
-                className="text-xs text-slate-300 flex flex-col gap-1"
-              >
-                <span>Max Price</span>
-                <input
-                  id="filter-max-price"
-                  type="number"
-                  min={0}
-                  value={maxPriceFilter}
-                  onChange={(e) => setMaxPriceFilter(e.target.value)}
-                  placeholder="Any"
-                  className="w-28 rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100"
-                />
-              </label>
-
-              <label
-                htmlFor="filter-from-date"
-                className="text-xs text-slate-300 flex flex-col gap-1"
-              >
-                <span>From Date</span>
-                <input
-                  id="filter-from-date"
-                  type="date"
-                  value={fromDateFilter}
-                  onChange={(e) => setFromDateFilter(e.target.value)}
-                  className="rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100"
-                />
-              </label>
-
-              <label
-                htmlFor="filter-to-date"
-                className="text-xs text-slate-300 flex flex-col gap-1"
-              >
-                <span>To Date</span>
-                <input
-                  id="filter-to-date"
-                  type="date"
-                  value={toDateFilter}
-                  onChange={(e) => setToDateFilter(e.target.value)}
-                  className="rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100"
-                />
-              </label>
-
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className="rounded border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3 py-1.5 text-xs text-slate-200 cursor-pointer"
-                >
-                  Clear Filters
-                </button>
-              )}
-            </div>
+            <EventFiltersBar
+              searchQuery={searchQuery}
+              onSearchQueryChange={setSearchQuery}
+              categoryFilter={categoryFilter}
+              onCategoryFilterChange={setCategoryFilter}
+              availableCategories={availableCategories}
+              maxPriceFilter={maxPriceFilter}
+              onMaxPriceFilterChange={setMaxPriceFilter}
+              fromDateFilter={fromDateFilter}
+              onFromDateFilterChange={setFromDateFilter}
+              toDateFilter={toDateFilter}
+              onToDateFilterChange={setToDateFilter}
+              hasActiveFilters={hasActiveFilters}
+              onClearFilters={clearFilters}
+            />
 
             {filteredEvents.length === 0 ? (
               <p className="text-sm text-slate-400">No matching events found.</p>
