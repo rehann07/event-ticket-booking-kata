@@ -70,4 +70,51 @@ describe("Event Ticket Booking Frontend", () => {
     expect(await screen.findByText(/43 seats left/i)).toBeInTheDocument();
     expect(screen.getByText(/booking #10 confirmed/i)).toBeInTheDocument();
   });
+
+  it("displays bookings and cancels a booking via POST /api/bookings/:id/cancel", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => [sampleEvent],
+      } as Response)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => [
+          {
+            id: 22,
+            userId: 1,
+            eventId: 1,
+            tickets: 3,
+            totalPrice: 1500,
+            status: "confirmed",
+          },
+        ],
+      } as Response)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          id: 22,
+          userId: 1,
+          eventId: 1,
+          tickets: 3,
+          totalPrice: 1500,
+          status: "cancelled",
+        }),
+      } as Response);
+
+    render(<App />);
+
+    expect(await screen.findByText(/booking #22/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /cancel booking/i }));
+
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      expect.stringContaining("/api/bookings/22/cancel"),
+      expect.objectContaining({
+        method: "POST",
+      })
+    );
+    expect(await screen.findByText(/cancelled/i)).toBeInTheDocument();
+  });
 });
