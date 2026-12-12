@@ -130,7 +130,7 @@ export default function App() {
         </div>
 
         {loading && <p className="text-slate-400">Loading events...</p>}
-        {error && <p className="text-rose-400">{error}</p>}
+        {error && <p role="alert" className="text-rose-400">{error}</p>}
         {bookingMessage && <p className="text-emerald-400">{bookingMessage}</p>}
 
         {!loading && !error && (
@@ -216,3 +216,4 @@ export default function App() {
     </main>
   );
 }
+
