@@ -162,4 +162,76 @@ describe("BookingService - Booking rules", () => {
       bookingService.cancelBooking(booking.id, otherUser.id)
     ).rejects.toThrow(/only the user who made|unauthorized|not allowed/i);
   });
+
+  it("rejects cancelling a booking after the event has started", async () => {
+    const eventService = new EventService();
+    const bookingService = new BookingService();
+
+    const user = await db.orm.User.create({
+      email: `started-${randomUUID()}@example.com`,
+      name: "Late Canceller",
+    });
+
+    const event = await eventService.createEvent({
+      eventCode: `EVT-LATE-${randomUUID()}`,
+      name: "Workshop",
+      venue: "Tech Hub",
+      category: "workshop",
+      startsAt: futureDate(24),
+      ticketPrice: 250,
+      seatsAvailable: 15,
+    });
+
+    const booking = await bookingService.bookTickets({
+      userId: user.id,
+      eventId: event.id,
+      tickets: 2,
+    });
+
+    await db.orm.Event
+      .where({ id: event.id })
+      .update({ startsAt: new Date(Date.now() - 10 * 60 * 1000) });
+
+    await expect(
+      bookingService.cancelBooking(booking.id, user.id)
+    ).rejects.toThrow(/before the event starts|already started|past event/i);
+  });
+
+  it("cancels a confirmed booking before start, restores seatsAvailable, and blocks double cancellation", async () => {
+    const eventService = new EventService();
+    const bookingService = new BookingService();
+
+    const user = await db.orm.User.create({
+      email: `cxl-${randomUUID()}@example.com`,
+      name: "Canceller",
+    });
+
+    const event = await eventService.createEvent({
+      eventCode: `EVT-REST-${randomUUID()}`,
+      name: "Film Screening",
+      venue: "Cinema",
+      category: "cinema",
+      startsAt: futureDate(36),
+      ticketPrice: 350,
+      seatsAvailable: 10,
+    });
+
+    const booking = await bookingService.bookTickets({
+      userId: user.id,
+      eventId: event.id,
+      tickets: 4,
+    });
+
+    const cancelled = await bookingService.cancelBooking(booking.id, user.id);
+    expect(cancelled.status).toBe("cancelled");
+
+    const restoredEvent = await db.orm.Event
+      .where({ id: event.id })
+      .first();
+    expect(restoredEvent?.seatsAvailable).toBe(10);
+
+    await expect(
+      bookingService.cancelBooking(booking.id, user.id)
+    ).rejects.toThrow(/already cancelled|cannot be cancelled twice/i);
+  });
 });
