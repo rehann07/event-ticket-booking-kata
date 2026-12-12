@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import {
   cancelBooking,
   createBooking,
@@ -17,9 +17,9 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [bookingMessage, setBookingMessage] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
   const [ticketCounts, setTicketCounts] = useState<Record<number, number>>({});
   const [userId, setUserId] = useState<number>(1);
-  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -134,12 +134,19 @@ export default function App() {
         </div>
 
         {loading && <p className="text-slate-400">Loading events...</p>}
-        {error && <p role="alert" className="text-rose-400">{error}</p>}
+        {error && (
+          <p role="alert" className="text-rose-400">
+            {error}
+          </p>
+        )}
         {bookingMessage && <p className="text-emerald-400">{bookingMessage}</p>}
 
         {!loading && !error && (
           <div className="space-y-4">
-            <label htmlFor="event-search" className="text-sm text-slate-300 flex items-center gap-2">
+            <label
+              htmlFor="event-search"
+              className="text-sm text-slate-300 flex items-center gap-2"
+            >
               <span>Search events</span>
               <input
                 id="event-search"
@@ -150,48 +157,53 @@ export default function App() {
                 className="w-64 rounded border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-100 placeholder:text-slate-500"
               />
             </label>
-            <section aria-label="Events" className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {filteredEvents.map((event) => {
-                const inputId = `tickets-${event.id}`;
-                return (
-                  <article
-                    key={event.id}
-                    className="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-3"
-                  >
-                    <div className="flex items-center justify-between text-xs text-slate-400">
-                      <span>{event.eventCode}</span>
-                      <span className="uppercase">{event.category}</span>
-                    </div>
-                    <h2 className="text-lg font-semibold">{event.name}</h2>
-                    <p className="text-sm text-slate-300">{event.venue}</p>
-                    <div className="flex items-center justify-between pt-2 text-sm">
-                      <span>₹{event.ticketPrice}</span>
-                      <span>{event.seatsAvailable} seats left</span>
-                    </div>
-                    <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-800">
-                      <label htmlFor={inputId} className="text-xs text-slate-300 flex items-center gap-2">
-                        <span>Tickets</span>
-                        <input
-                          id={inputId}
-                          type="number"
-                          min={1}
-                          value={getTicketCount(event.id)}
-                          onChange={(e) => handleTicketChange(event.id, e.target.value)}
-                          className="w-20 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-sm text-slate-100"
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => handleBookTickets(event)}
-                        className="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-sm font-medium text-white cursor-pointer"
-                      >
-                        Book Tickets
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </section>
+
+            {filteredEvents.length === 0 ? (
+              <p className="text-sm text-slate-400">No matching events found.</p>
+            ) : (
+              <section aria-label="Events" className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {filteredEvents.map((event) => {
+                  const inputId = `tickets-${event.id}`;
+                  return (
+                    <article
+                      key={event.id}
+                      className="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-3"
+                    >
+                      <div className="flex items-center justify-between text-xs text-slate-400">
+                        <span>{event.eventCode}</span>
+                        <span className="uppercase">{event.category}</span>
+                      </div>
+                      <h2 className="text-lg font-semibold">{event.name}</h2>
+                      <p className="text-sm text-slate-300">{event.venue}</p>
+                      <div className="flex items-center justify-between pt-2 text-sm">
+                        <span>₹{event.ticketPrice}</span>
+                        <span>{event.seatsAvailable} seats left</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-800">
+                        <label htmlFor={inputId} className="text-xs text-slate-300 flex items-center gap-2">
+                          <span>Tickets</span>
+                          <input
+                            id={inputId}
+                            type="number"
+                            min={1}
+                            value={getTicketCount(event.id)}
+                            onChange={(e) => handleTicketChange(event.id, e.target.value)}
+                            className="w-20 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-sm text-slate-100"
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => handleBookTickets(event)}
+                          className="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-sm font-medium text-white cursor-pointer"
+                        >
+                          Book Tickets
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </section>
+            )}
           </div>
         )}
 
@@ -233,4 +245,3 @@ export default function App() {
     </main>
   );
 }
-
