@@ -106,7 +106,7 @@ npm run build
 ## My AI Usage
 
 ### Which AI Tools Were Used
-- **Gemini** (in **Antigravity** IDE agentic workflow)
+- **Gemini** and **Antigravity** IDE (agentic workflow)
 
 ### How They Were Used
 - **Strict Red-Green-Refactor TDD Execution:** Used AI to draft failing unit, integration (Supertest), and UI (React Testing Library) tests first for each vertical slice, verify the RED failure output, implement the minimal code to reach GREEN, and refactor shared helpers (such as `EventService.validateEventFields`, `BookingService` helpers, `bookingApi.ts`, `filterEvents.ts`, `eventStatus.ts`, `authStorage.ts`, and `EventFiltersBar.tsx`).
