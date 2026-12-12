@@ -9,6 +9,16 @@
   seatsAvailable: number;
 }
 
+export interface CreateEventPayload {
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: string;
+  startsAt: string;
+  ticketPrice: number;
+  totalSeats: number;
+}
+
 export interface BookingItem {
   id: number;
   userId: number;
@@ -32,6 +42,14 @@ export function fetchEvents(): Promise<EventItem[]> {
   return fetch(`${API_BASE}/api/events`).then((res) =>
     parseJson<EventItem[]>(res, "Failed to load events")
   );
+}
+
+export function createEvent(payload: CreateEventPayload): Promise<EventItem> {
+  return fetch(`${API_BASE}/api/events`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  }).then((res) => parseJson<EventItem>(res, "Failed to create event"));
 }
 
 export function fetchUserBookings(userId: number): Promise<BookingItem[]> {

@@ -200,6 +200,7 @@ describe("Event Ticket Booking Frontend", () => {
       })
     );
     expect(await screen.findByText("Pune Dev Meetup")).toBeInTheDocument();
-    expect(screen.getByText(/EVT-PUN-202/)).toBeInTheDocument();
+    expect(screen.getByText("EVT-PUN-202")).toBeInTheDocument();
   });
 });
+

@@ -1,7 +1,8 @@
-﻿import { useEffect, useState } from "react";
+﻿import { useEffect, useState, type FormEvent } from "react";
 import {
   cancelBooking,
   createBooking,
+  createEvent,
   fetchEvents,
   fetchUserBookings,
   type BookingItem,
@@ -10,6 +11,8 @@ import {
 import { filterEvents } from "./utils/filterEvents";
 
 export type { BookingItem, EventItem };
+
+const DEFAULT_STARTS_AT = "2027-03-10T18:00:00.000Z";
 
 export default function App() {
   const [events, setEvents] = useState<EventItem[]>([]);
@@ -20,6 +23,14 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [ticketCounts, setTicketCounts] = useState<Record<number, number>>({});
   const [userId, setUserId] = useState<number>(1);
+
+  const [eventCode, setEventCode] = useState("");
+  const [eventName, setEventName] = useState("");
+  const [venue, setVenue] = useState("");
+  const [category, setCategory] = useState("");
+  const [startsAt, setStartsAt] = useState(DEFAULT_STARTS_AT);
+  const [ticketPrice, setTicketPrice] = useState("100");
+  const [totalSeats, setTotalSeats] = useState("50");
 
   useEffect(() => {
     let active = true;
@@ -63,6 +74,33 @@ export default function App() {
       ...prev,
       [eventId]: Number.isNaN(parsed) ? 0 : parsed,
     }));
+  }
+
+  async function handleCreateEvent(e: FormEvent) {
+    e.preventDefault();
+    setBookingMessage(null);
+    setError(null);
+
+    try {
+      const created = await createEvent({
+        eventCode: eventCode.trim(),
+        name: eventName.trim(),
+        venue: venue.trim(),
+        category: category.trim(),
+        startsAt,
+        ticketPrice: Number(ticketPrice),
+        totalSeats: Number(totalSeats),
+      });
+
+      setEvents((prev) => [...prev, created]);
+      setEventCode("");
+      setEventName("");
+      setVenue("");
+      setCategory("");
+      setBookingMessage(`Created event ${created.name} (${created.eventCode}).`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create event");
+    }
   }
 
   async function handleBookTickets(event: EventItem) {
@@ -140,6 +178,88 @@ export default function App() {
           </p>
         )}
         {bookingMessage && <p className="text-emerald-400">{bookingMessage}</p>}
+
+        <section
+          aria-label="Create Event"
+          className="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-4"
+        >
+          <h2 className="text-lg font-semibold">Create Event</h2>
+          <form onSubmit={handleCreateEvent} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+            <label className="text-xs text-slate-300 space-y-1">
+              <span>Event Code</span>
+              <input
+                type="text"
+                value={eventCode}
+                onChange={(e) => setEventCode(e.target.value)}
+                className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100"
+              />
+            </label>
+            <label className="text-xs text-slate-300 space-y-1">
+              <span>Event Name</span>
+              <input
+                type="text"
+                value={eventName}
+                onChange={(e) => setEventName(e.target.value)}
+                className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100"
+              />
+            </label>
+            <label className="text-xs text-slate-300 space-y-1">
+              <span>Venue</span>
+              <input
+                type="text"
+                value={venue}
+                onChange={(e) => setVenue(e.target.value)}
+                className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100"
+              />
+            </label>
+            <label className="text-xs text-slate-300 space-y-1">
+              <span>Category</span>
+              <input
+                type="text"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100"
+              />
+            </label>
+            <label className="text-xs text-slate-300 space-y-1">
+              <span>Ticket Price</span>
+              <input
+                type="number"
+                min={0}
+                value={ticketPrice}
+                onChange={(e) => setTicketPrice(e.target.value)}
+                className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100"
+              />
+            </label>
+            <label className="text-xs text-slate-300 space-y-1">
+              <span>Total Seats</span>
+              <input
+                type="number"
+                min={1}
+                value={totalSeats}
+                onChange={(e) => setTotalSeats(e.target.value)}
+                className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100"
+              />
+            </label>
+            <label className="text-xs text-slate-300 space-y-1 sm:col-span-2">
+              <span>Starts At</span>
+              <input
+                type="text"
+                value={startsAt}
+                onChange={(e) => setStartsAt(e.target.value)}
+                className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-sm text-slate-100"
+              />
+            </label>
+            <div className="flex items-end">
+              <button
+                type="submit"
+                className="w-full rounded-lg bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-sm font-medium text-white cursor-pointer"
+              >
+                Create Event
+              </button>
+            </div>
+          </form>
+        </section>
 
         {!loading && !error && (
           <div className="space-y-4">
