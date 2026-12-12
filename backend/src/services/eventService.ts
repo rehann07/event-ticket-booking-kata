@@ -13,14 +13,18 @@ export interface CreateEventInput {
 export type UpdateEventInput = Partial<CreateEventInput>;
 
 export class EventService {
-  async createEvent(input: CreateEventInput) {
+  private async ensureUniqueEventCode(eventCode: string, excludeEventId?: number) {
     const existing = await db.orm.Event
-      .where({ eventCode: input.eventCode })
+      .where({ eventCode })
       .first();
 
-    if (existing) {
+    if (existing && existing.id !== excludeEventId) {
       throw new Error("Event code already exists");
     }
+  }
+
+  async createEvent(input: CreateEventInput) {
+    await this.ensureUniqueEventCode(input.eventCode);
 
     return db.orm.Event.create({
       eventCode: input.eventCode,
@@ -35,13 +39,7 @@ export class EventService {
 
   async updateEvent(id: number, input: UpdateEventInput) {
     if (input.eventCode !== undefined) {
-      const existing = await db.orm.Event
-        .where({ eventCode: input.eventCode })
-        .first();
-
-      if (existing && existing.id !== id) {
-        throw new Error("Event code already exists");
-      }
+      await this.ensureUniqueEventCode(input.eventCode, id);
     }
 
     return db.orm.Event
